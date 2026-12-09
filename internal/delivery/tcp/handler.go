@@ -48,6 +48,7 @@ type Server struct {
 	settingUsecase     usecaseSetting.SettingUsecase
 	logger             *zap.Logger
 	hostToSes          map[string]*TunnelSession
+	shareToSes         map[string]*ShareSession
 	limiter            *ratelimit.Limiter
 	dashboardDomain    string
 	wildcardDomain     string
@@ -63,6 +64,7 @@ func NewServerJWT(jwtSecret string, hostRegistry domainTunnel.HostRegistry, serv
 	return &Server{
 		jwtSecret:       []byte(jwtSecret),
 		hostToSes:       map[string]*TunnelSession{},
+		shareToSes:      map[string]*ShareSession{},
 		logger:          logger,
 		hostRegistry:    hostRegistry,
 		dashboardDomain: canonicalHost(serverDomain),
@@ -336,6 +338,11 @@ func (s *Server) activeTunnelsForUser(username string) int {
 			uniqueSessions[ts.Session] = struct{}{}
 		}
 	}
+	for _, ss := range s.shareToSes {
+		if ss.Username == username {
+			uniqueSessions[ss.Session] = struct{}{}
+		}
+	}
 	return len(uniqueSessions)
 }
 
@@ -360,8 +367,17 @@ func (s *Server) handleClientConn(conn net.Conn) {
 		return
 	}
 	typ, _ := protocol.GetString(msg, "type")
-	if typ != protocol.MsgTypeRegister {
-		s.logger.Warn("[edge] first msg not register")
+	switch typ {
+	case protocol.MsgTypeRegisterShare:
+		s.handleShareProvider(session, ctrl, msg, ip)
+		return
+	case protocol.MsgTypeConnectShare:
+		s.handleShareConsumer(session, ctrl, msg, ip)
+		return
+	case protocol.MsgTypeRegister:
+		// continue below
+	default:
+		s.logger.Warn("[edge] first msg not register", zap.String("type", typ))
 		_ = session.Close()
 		return
 	}

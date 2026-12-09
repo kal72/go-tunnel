@@ -87,3 +87,12 @@ func (h *CLIHandler) ClientGetVersion(w http.ResponseWriter, r *http.Request) {
 		"download_url": "/dl/gotunnel-{os}-{arch}",
 	})
 }
+
+// ClientGetServerInfo returns tunnel connection settings for CLI commands
+// that do not require a pre-created remote configuration (such as share/connect).
+func (h *CLIHandler) ClientGetServerInfo(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, map[string]any{
+		"tunnel_addr":     h.tunnelAddr,
+		"skip_tls_verify": !h.acmeEnable,
+	})
+}

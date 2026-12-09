@@ -11,14 +11,36 @@ import (
 )
 
 const (
-	MsgTypeRegister = "register" // client -> server
-	MsgTypeAck      = "ack"      // server -> client
-	MsgTypePing     = "ping"     // server -> client
-	MsgTypePong     = "pong"     // client -> server
+	MsgTypeRegister      = "register"       // client -> server
+	MsgTypeRegisterShare = "register_share" // share provider agent -> server
+	MsgTypeConnectShare  = "connect_share"  // share consumer agent -> server
+	MsgTypeAck           = "ack"            // server -> client
+	MsgTypePing          = "ping"           // server -> client
+	MsgTypePong          = "pong"           // client -> server
 
-	// Versi header data stream biner.
+	// DataHeaderVersion is the binary data stream header version.
 	DataHeaderVersion byte = 1
+
+	// DialStatusOK indicates the share provider dialed the target successfully.
+	DialStatusOK byte = 0
+	// DialStatusErr indicates the share provider failed to dial or rejected the target.
+	DialStatusErr byte = 1
 )
+
+// ShareRegisterMessage registers a CLI agent as a private network share provider.
+type ShareRegisterMessage struct {
+	Type       string `json:"type"`
+	ShareName  string `json:"share_name"`
+	ClientName string `json:"client_name,omitempty"`
+	AuthToken  string `json:"auth_token"`
+}
+
+// ShareConnectMessage connects a CLI agent as a consumer to an active share provider.
+type ShareConnectMessage struct {
+	Type      string `json:"type"`
+	ShareName string `json:"share_name"`
+	AuthToken string `json:"auth_token"`
+}
 
 type RegisterMessage struct {
 	Routes     map[string]string `json:"routes"`
@@ -106,3 +128,48 @@ func ReadDataHeader(r io.Reader) (string, error) {
 }
 
 func NowMillis() int64 { return time.Now().UnixMilli() }
+
+// WriteDialStatus writes a binary dial result frame to a share data stream.
+// Format: [1 byte status: 0=OK, 1=ERR][2 byte err_len][err_msg...].
+func WriteDialStatus(w io.Writer, ok bool, errMsg string) error {
+	if ok {
+		_, err := w.Write([]byte{DialStatusOK, 0, 0})
+		return err
+	}
+	if len(errMsg) > math.MaxUint16 {
+		errMsg = errMsg[:math.MaxUint16]
+	}
+	h := []byte{DialStatusErr, 0, 0}
+	binary.BigEndian.PutUint16(h[1:], uint16(len(errMsg)))
+	if _, err := w.Write(h); err != nil {
+		return err
+	}
+	if errMsg == "" {
+		return nil
+	}
+	_, err := io.WriteString(w, errMsg)
+	return err
+}
+
+// ReadDialStatus reads a binary dial result frame from a share data stream.
+func ReadDialStatus(r io.Reader) error {
+	h := make([]byte, 3)
+	if _, err := io.ReadFull(r, h); err != nil {
+		return err
+	}
+	msgLen := int(binary.BigEndian.Uint16(h[1:3]))
+	if h[0] == DialStatusOK {
+		return nil
+	}
+	if h[0] != DialStatusErr {
+		return fmt.Errorf("unknown dial status: %d", h[0])
+	}
+	if msgLen == 0 {
+		return errors.New("remote dial failed")
+	}
+	buf := make([]byte, msgLen)
+	if _, err := io.ReadFull(r, buf); err != nil {
+		return err
+	}
+	return errors.New(string(buf))
+}

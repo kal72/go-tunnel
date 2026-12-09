@@ -197,3 +197,48 @@ func TestCLIHandler_ClientGetVersion(t *testing.T) {
 	assert.Equal(t, "v1.2.3", res["version"])
 	assert.Equal(t, "/dl/gotunnel-{os}-{arch}", res["download_url"])
 }
+
+func TestCLIHandler_ClientGetServerInfo(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name              string
+		tunnelAddr        string
+		acmeEnable        bool
+		wantSkipTLSVerify bool
+	}{
+		{
+			name:              "acme enabled sets skip_tls_verify false",
+			tunnelAddr:        "tunnel.example.com",
+			acmeEnable:        true,
+			wantSkipTLSVerify: false,
+		},
+		{
+			name:              "acme disabled sets skip_tls_verify true",
+			tunnelAddr:        "tunnel.example.com:9443",
+			acmeEnable:        false,
+			wantSkipTLSVerify: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			h := handler.NewCLIHandler(nil, tt.tunnelAddr, tt.acmeEnable, "v1.2.3")
+
+			req := httptest.NewRequest(http.MethodGet, "/api/cli/server-info", http.NoBody)
+			rec := httptest.NewRecorder()
+			h.ClientGetServerInfo(rec, req)
+
+			assert.Equal(t, http.StatusOK, rec.Code)
+			var res struct {
+				TunnelAddr    string `json:"tunnel_addr"`
+				SkipTLSVerify bool   `json:"skip_tls_verify"`
+			}
+			err := json.Unmarshal(rec.Body.Bytes(), &res)
+			assert.NoError(t, err)
+			assert.Equal(t, tt.tunnelAddr, res.TunnelAddr)
+			assert.Equal(t, tt.wantSkipTLSVerify, res.SkipTLSVerify)
+		})
+	}
+}

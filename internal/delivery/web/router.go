@@ -32,6 +32,7 @@ func SetupRouter(
 		r.Use(authH.JWTMiddleware)
 		r.Get("/api/cli/config/{name}", cliH.ClientGetConfig)
 		r.Get("/api/cli/configs", cliH.ClientGetConfigs)
+		r.Get("/api/cli/server-info", cliH.ClientGetServerInfo)
 	})
 
 	// WebUI & WebUI API routes (with CORS & CSRF)

@@ -90,3 +90,54 @@ func FetchConfig(serverURL, configName string) (*clientconfig.TunnelClientConfig
 
 	return &cfg, nil
 }
+
+// ServerInfo holds tunnel connection details fetched from the Web UI server.
+type ServerInfo struct {
+	TunnelAddr    string `json:"tunnel_addr"`
+	SkipTLSVerify bool   `json:"skip_tls_verify"`
+	AuthToken     string `json:"-"`
+}
+
+// FetchServerInfo resolves authentication credentials (directToken > stored creds)
+// and fetches the tunnel server address and TLS settings from the Web UI API.
+func FetchServerInfo(serverURL, directToken string) (*ServerInfo, error) {
+	token := directToken
+	if token == "" {
+		creds, err := ReadCredentials()
+		if err != nil {
+			return nil, fmt.Errorf("authentication required (use --token, GOTUNNEL_TOKEN, or run 'gotunnel login'): %w", err)
+		}
+		token = creds.Token
+	}
+
+	endpoint := serverURL + "/api/cli/server-info"
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, endpoint, http.NoBody)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch server info: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode == http.StatusUnauthorized {
+		return nil, fmt.Errorf("unauthorized: invalid or expired token")
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("server returned status %d", resp.StatusCode)
+	}
+
+	var info ServerInfo
+	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
+		return nil, fmt.Errorf("failed to decode server info: %w", err)
+	}
+	if info.TunnelAddr == "" {
+		return nil, fmt.Errorf("server returned empty tunnel_addr")
+	}
+	info.AuthToken = token
+
+	return &info, nil
+}
