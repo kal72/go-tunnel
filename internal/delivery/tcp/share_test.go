@@ -28,12 +28,12 @@ func TestIsValidShareName(t *testing.T) {
 		input string
 		want  bool
 	}{
-		{name: "valid simple", input: "kantor", want: true},
+		{name: "valid simple", input: "office-lan", want: true},
 		{name: "valid hyphen underscore digits", input: "home-lab_01", want: true},
 		{name: "empty", input: "", want: false},
 		{name: "contains slash", input: "home/lab", want: false},
 		{name: "contains space", input: "my office", want: false},
-		{name: "contains colon", input: "user:kantor", want: false},
+		{name: "contains colon", input: "user:office-lan", want: false},
 	}
 
 	for _, tt := range tests {
@@ -90,7 +90,7 @@ func TestServer_ShareProviderAndConsumerBridge(t *testing.T) {
 	authUC.On("VerifyToken", mock.Anything, "admin-tok").Return(admin, nil)
 	settingUC.On("GetMaxTunnelsPerUser", mock.Anything, 5).Return(5)
 	tunnelUC.On("RegisterTunnel", mock.Anything, mock.Anything, mock.MatchedBy(func(info domainTunnel.TunnelInfo) bool {
-		return info.ClientName == "alice" && len(info.Hosts) == 1 && info.Hosts[0] == "share://kantor"
+		return info.ClientName == "alice" && len(info.Hosts) == 1 && info.Hosts[0] == "share://office-lan"
 	})).Return(nil)
 	tunnelUC.On("UnregisterTunnel", mock.Anything, mock.Anything).Return(nil)
 
@@ -98,8 +98,8 @@ func TestServer_ShareProviderAndConsumerBridge(t *testing.T) {
 	providerSess, providerCtrl := dialShareClient(t, addr)
 	require.NoError(t, protocol.SendJSON(providerCtrl, protocol.ShareRegisterMessage{
 		Type:       protocol.MsgTypeRegisterShare,
-		ShareName:  "kantor",
-		ClientName: "kantor",
+		ShareName:  "office-lan",
+		ClientName: "office-lan",
 		AuthToken:  "alice-tok",
 	}))
 	ack, err := protocol.ReadJSON(providerCtrl)
@@ -131,7 +131,7 @@ func TestServer_ShareProviderAndConsumerBridge(t *testing.T) {
 	_, dupCtrl := dialShareClient(t, addr)
 	require.NoError(t, protocol.SendJSON(dupCtrl, protocol.ShareRegisterMessage{
 		Type:      protocol.MsgTypeRegisterShare,
-		ShareName: "kantor",
+		ShareName: "office-lan",
 		AuthToken: "alice-tok",
 	}))
 	dupAck, err := protocol.ReadJSON(dupCtrl)
@@ -142,7 +142,7 @@ func TestServer_ShareProviderAndConsumerBridge(t *testing.T) {
 	_, bobCtrl := dialShareClient(t, addr)
 	require.NoError(t, protocol.SendJSON(bobCtrl, protocol.ShareConnectMessage{
 		Type:      protocol.MsgTypeConnectShare,
-		ShareName: "kantor",
+		ShareName: "office-lan",
 		AuthToken: "bob-tok",
 	}))
 	bobAck, err := protocol.ReadJSON(bobCtrl)
@@ -153,7 +153,7 @@ func TestServer_ShareProviderAndConsumerBridge(t *testing.T) {
 	aliceConsumer, aliceCtrl := dialShareClient(t, addr)
 	require.NoError(t, protocol.SendJSON(aliceCtrl, protocol.ShareConnectMessage{
 		Type:      protocol.MsgTypeConnectShare,
-		ShareName: "kantor",
+		ShareName: "office-lan",
 		AuthToken: "alice-tok",
 	}))
 	aliceAck, err := protocol.ReadJSON(aliceCtrl)
@@ -175,7 +175,7 @@ func TestServer_ShareProviderAndConsumerBridge(t *testing.T) {
 	_, adminCtrl := dialShareClient(t, addr)
 	require.NoError(t, protocol.SendJSON(adminCtrl, protocol.ShareConnectMessage{
 		Type:      protocol.MsgTypeConnectShare,
-		ShareName: "kantor",
+		ShareName: "office-lan",
 		AuthToken: "admin-tok",
 	}))
 	adminAck, err := protocol.ReadJSON(adminCtrl)

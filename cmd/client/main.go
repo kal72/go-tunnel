@@ -84,10 +84,10 @@ func main() {
 
 		fmt.Fprintf(os.Stderr, "\033[1mShare & Connect Examples:\033[0m\n")
 		fmt.Fprintf(os.Stderr, "  1. On the target host/LAN (full LAN + internet exit, or restrict with --allow):\n")
-		fmt.Fprintf(os.Stderr, "    gotunnel share kantor\n")
-		fmt.Fprintf(os.Stderr, "    gotunnel share --allow 192.168.1.0/24 kantor\n\n")
+		fmt.Fprintf(os.Stderr, "    gotunnel share office-lan\n")
+		fmt.Fprintf(os.Stderr, "    gotunnel share --allow 192.168.1.0/24 office-lan\n\n")
 		fmt.Fprintf(os.Stderr, "  2. On your client machine (starts auto-detect SOCKS5 + HTTP proxy):\n")
-		fmt.Fprintf(os.Stderr, "    gotunnel connect kantor --listen 127.0.0.1:1080\n\n")
+		fmt.Fprintf(os.Stderr, "    gotunnel connect office-lan --listen 127.0.0.1:1080\n\n")
 
 		fmt.Fprintf(os.Stderr, "\033[1mUsage:\033[0m\n")
 		fmt.Fprintf(os.Stderr, "  gotunnel [options]\n\n")

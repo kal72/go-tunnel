@@ -149,7 +149,7 @@ func TestConnectAgent_AutoDetectSOCKS5AndHTTPConnect(t *testing.T) {
 	echoPort, err := strconv.Atoi(portStr)
 	require.NoError(t, err)
 
-	agent := NewConnectAgent(&ConnectConfig{ShareName: "kantor"})
+	agent := NewConnectAgent(&ConnectConfig{ShareName: "office-lan"})
 	agent.dialFunc = func(target string) (io.ReadWriteCloser, error) {
 		return net.DialTimeout("tcp", target, 2*time.Second)
 	}

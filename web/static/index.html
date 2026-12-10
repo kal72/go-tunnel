@@ -745,16 +745,104 @@
       .footer-inner { flex-direction: row; justify-content: space-between; }
     }
 
-    /* ============ Reveal Animation (Progressive Enhancement) ============ */
+    /* ============ Reveal Animation & Rich Motion (Progressive Enhancement) ============ */
+    .stats-strip {
+      margin: 2.25rem auto 0; max-width: 50rem;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;
+    }
+    @media (min-width: 640px) { .stats-strip { grid-template-columns: repeat(4, 1fr); } }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 0.9rem 0.75rem; text-align: center; box-shadow: var(--shadow-xs);
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); border-color: var(--blue-border); box-shadow: var(--shadow-sm); }
+    .stat-val {
+      display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em;
+      color: var(--text-hi); font-variant-numeric: tabular-nums;
+    }
+    .stat-val .accent { color: var(--blue); }
+    .stat-label { display: block; font-size: 0.72rem; font-weight: 600; color: var(--text-lo); margin-top: 0.15rem; }
+
+    /* Sliding tab pill */
+    .tablist { position: relative; }
+    .tab-slider {
+      position: absolute; top: 0; bottom: 0; left: 0; border-radius: 0.5rem;
+      background: var(--bg-surface); box-shadow: var(--shadow-xs);
+      border-bottom: 2.5px solid var(--blue);
+      pointer-events: none; z-index: 0;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tablist.has-slider .tab-btn { z-index: 1; background: transparent !important; box-shadow: none !important; }
+    .tablist.has-slider .tab-btn[aria-selected="true"]::after { display: none; }
+
+    /* Terminal blinking cursor & blocked status badge */
+    .cli-cursor {
+      display: inline-block; width: 0.5rem; height: 0.95em; vertical-align: text-bottom;
+      background: #38bdf8; margin-left: 0.2rem; border-radius: 1px;
+    }
+    .req-status.blocked {
+      background: var(--rose-soft); color: var(--rose); border-color: var(--rose-border);
+    }
+
+    /* Smooth FAQ accordion (progressive enhancement) */
+    .faq-item { interpolate-size: allow-keywords; overflow: hidden; }
+    .faq-item::details-content {
+      transition: block-size 0.3s cubic-bezier(0.22, 1, 0.36, 1), content-visibility 0.3s allow-discrete;
+      block-size: 0;
+    }
+    .faq-item[open]::details-content { block-size: auto; }
+
+    /* Floating Copy Toast */
+    .toast {
+      position: fixed; bottom: 1.5rem; left: 50%; z-index: 80;
+      transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.65rem 1.1rem; border-radius: 999px;
+      background: var(--text-hi); color: #ffffff; font-size: 0.82rem; font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
     @media (prefers-reduced-motion: no-preference) {
+      .bg-mesh {
+        animation: mesh-drift 18s ease-in-out infinite alternate;
+        will-change: transform;
+      }
+      @keyframes mesh-drift {
+        0%   { transform: translate3d(0, 0, 0) scale(1); }
+        100% { transform: translate3d(0, -18px, 0) scale(1.04); }
+      }
+      .grad {
+        background-size: 200% auto;
+        animation: grad-shift 8s ease-in-out infinite alternate;
+      }
+      @keyframes grad-shift {
+        0%   { background-position: 0% 50%; }
+        100% { background-position: 100% 50%; }
+      }
+      .cli-cursor { animation: cursor-blink 1.05s steps(1, end) infinite; }
+      @keyframes cursor-blink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+      .req-row.fresh { animation: row-slide-in 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+      @keyframes row-slide-in {
+        from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+      }
       .reveal {
-        opacity: 0; transform: translateY(16px);
-        transition: opacity 0.55s ease, transform 0.55s ease;
+        opacity: 0; transform: translateY(18px);
+        transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        transition-delay: var(--stagger, 0ms);
       }
       .reveal.visible { opacity: 1; transform: none; }
+      .card.tilting {
+        transition: border-color 0.2s, box-shadow 0.2s, transform 0.08s ease-out;
+      }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
+      .tab-slider { transition: none; }
     }
   </style>
 </head>
@@ -873,12 +961,32 @@
           </span>
           <span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-            HTTP / TCP / Minecraft PROXY v1
+            HTTP / TCP / Minecraft / LAN Share
           </span>
           <span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999A5.002 5.002 0 105.95 8.38 4.002 4.002 0 003 15z"/></svg>
             100% Your Infrastructure
           </span>
+        </div>
+
+        <!-- Animated Key Metrics Strip -->
+        <div class="stats-strip reveal" aria-label="Key capabilities">
+          <div class="stat-card">
+            <span class="stat-val"><span class="count-up" data-target="1">1</span><span class="accent">x</span></span>
+            <span class="stat-label">Self-Contained Go Stack</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val"><span class="accent">:</span><span class="count-up" data-target="443">443</span></span>
+            <span class="stat-label">Single Multiplexed Port</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val"><span class="count-up" data-target="4">4</span><span class="accent">+</span></span>
+            <span class="stat-label">Tunnel &amp; Proxy Modes</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-val"><span class="count-up" data-target="0">0</span><span class="accent">$</span></span>
+            <span class="stat-label">Bandwidth &amp; Domain Quotas</span>
+          </div>
         </div>
 
         <!-- ================= Interactive Live Tunnel Playground ================= -->
@@ -972,7 +1080,7 @@
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </summary>
             <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
             </div>
           </details>
         </div>
@@ -1078,7 +1186,7 @@
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </summary>
             <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
             </div>
           </details>
         </div>
@@ -1145,7 +1253,7 @@
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </summary>
             <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
             </div>
           </details>
         </div>
@@ -1220,7 +1328,7 @@
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </summary>
             <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
             </div>
           </details>
         </div>
@@ -1282,7 +1390,7 @@
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </summary>
             <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
             </div>
           </details>
         </div>
@@ -1306,7 +1414,7 @@
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </summary>
             <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
             </div>
           </details>
         </div>
@@ -1332,6 +1440,11 @@
       <span>Self-hosted tunneling &middot; Built in Go</span>
     </div>
   </footer>
+
+  <div class="toast" id="copy-toast" role="status" aria-live="polite">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+    <span id="copy-toast-text">Copied to clipboard</span>
+  </div>
 
   <script>
     (function () {
@@ -1371,13 +1484,31 @@
         }
       });
 
-      /* ================= Clipboard Helper ================= */
+      /* ================= Clipboard & Floating Toast ================= */
+      var toastEl = document.getElementById('copy-toast');
+      var toastText = document.getElementById('copy-toast-text');
+      var toastTimer = null;
+
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastText.textContent = msg;
+        toastEl.classList.add('show');
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          toastEl.classList.remove('show');
+        }, 2000);
+      }
+
       function copyText(text, onDone) {
+        function finish() {
+          showToast('Command copied to clipboard');
+          if (onDone) onDone();
+        }
         if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(text).then(onDone).catch(function () { fallbackCopy(text); onDone(); });
+          navigator.clipboard.writeText(text).then(finish).catch(function () { fallbackCopy(text); finish(); });
         } else {
           fallbackCopy(text);
-          onDone();
+          finish();
         }
       }
       function fallbackCopy(text) {
@@ -1391,11 +1522,30 @@
         document.body.removeChild(ta);
       }
 
-      /* ================= Accessible Tablist Helper ================= */
+      /* ================= Accessible Tablist Helper + Sliding Indicator ================= */
+      var sliderUpdaters = [];
       function initTablist(selector, onSelect) {
         var list = document.querySelector('[data-tablist="' + selector + '"]');
         if (!list) return;
         var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+
+        var slider = document.createElement('span');
+        slider.className = 'tab-slider';
+        slider.setAttribute('aria-hidden', 'true');
+        list.insertBefore(slider, list.firstChild);
+        list.classList.add('has-slider');
+
+        function moveSlider(tab) {
+          if (!tab) return;
+          slider.style.width = tab.offsetWidth + 'px';
+          slider.style.transform = 'translateX(' + tab.offsetLeft + 'px)';
+        }
+
+        function getSelected() {
+          return tabs.find(function (t) { return t.getAttribute('aria-selected') === 'true'; }) || tabs[0];
+        }
+
+        sliderUpdaters.push(function () { moveSlider(getSelected()); });
 
         function selectTab(tab, focusIt) {
           tabs.forEach(function (t) {
@@ -1403,6 +1553,7 @@
             t.setAttribute('aria-selected', String(active));
             t.tabIndex = active ? 0 : -1;
           });
+          moveSlider(tab);
           if (focusIt) {
             tab.focus();
             if (tab.scrollIntoView) {
@@ -1427,7 +1578,12 @@
             }
           });
         });
+
+        window.requestAnimationFrame(function () { moveSlider(getSelected()); });
       }
+      window.addEventListener('resize', function () {
+        sliderUpdaters.forEach(function (fn) { fn(); });
+      }, { passive: true });
 
       /* ================= Install Widget (OS Tabs + Live Domain) ================= */
       var currentOS = 'unix';
@@ -1586,11 +1742,11 @@
             ['Target LAN / Web', '192.168.1.x', 'Local IP & Internet Exit']
           ],
           cli:
-            '<span class="cli-cmd">$</span> gotunnel share --allow 192.168.1.0/24 kantor\n' +
-            '<span class="cli-ok">&#10003; share registered</span> <span class="cli-dim">(share://kantor, CIDR guarded)</span>\n\n' +
-            '<span class="cli-cmd">$</span> gotunnel connect kantor --listen 127.0.0.1:1080\n' +
+            '<span class="cli-cmd">$</span> gotunnel share --allow 192.168.1.0/24 office-lan\n' +
+            '<span class="cli-ok">&#10003; share registered</span> <span class="cli-dim">(share://office-lan, CIDR guarded)</span>\n\n' +
+            '<span class="cli-cmd">$</span> gotunnel connect office-lan --listen 127.0.0.1:1080\n' +
             '<span class="cli-ok">&#10003; auto-detect SOCKS5 + HTTP proxy ready</span>\n' +
-            '<span class="cli-url">127.0.0.1:1080</span> <span class="cli-dim">-&gt; kantor LAN &amp; internet</span>',
+            '<span class="cli-url">127.0.0.1:1080</span> <span class="cli-dim">-&gt; office-lan LAN &amp; internet</span>',
           seedEvents: [
             { method: 'SOCKS5', path: '192.168.1.1:80 (Office Router)', status: 'DIAL OK', ms: '13ms' },
             { method: 'HTTP', path: 'CONNECT ifconfig.me:443', status: '200 OK', ms: '22ms' },
@@ -1619,6 +1775,30 @@
         document.getElementById('node-4')
       ];
 
+      var typingTimers = [];
+      function clearTypingTimers() {
+        typingTimers.forEach(function (id) { window.clearTimeout(id); });
+        typingTimers = [];
+      }
+
+      function renderCLI(htmlStr, animate) {
+        clearTypingTimers();
+        var cursorHTML = '<span class="cli-cursor" aria-hidden="true"></span>';
+        if (!animate || reduceMotion) {
+          cliOutput.innerHTML = htmlStr + cursorHTML;
+          return;
+        }
+        var lines = htmlStr.split('\n');
+        cliOutput.innerHTML = cursorHTML;
+        lines.forEach(function (line, idx) {
+          var id = window.setTimeout(function () {
+            var soFar = lines.slice(0, idx + 1).join('\n');
+            cliOutput.innerHTML = soFar + cursorHTML;
+          }, idx * 140);
+          typingTimers.push(id);
+        });
+      }
+
       function createEventRow(ev, isFresh) {
         var row = document.createElement('div');
         row.className = isFresh ? 'req-row fresh' : 'req-row';
@@ -1632,7 +1812,7 @@
         p.textContent = ev.path;
 
         var s = document.createElement('span');
-        s.className = 'req-status';
+        s.className = ev.status === 'BLOCKED' ? 'req-status blocked' : 'req-status';
         s.textContent = ev.status;
 
         var ms = document.createElement('span');
@@ -1646,12 +1826,12 @@
         return row;
       }
 
-      function renderMode(modeKey) {
+      function renderMode(modeKey, animateCLI) {
         activeMode = modeKey;
         var cfg = modes[modeKey];
         cliModeBadge.textContent = cfg.badge;
         sendReqLabel.textContent = cfg.btnLabel;
-        cliOutput.innerHTML = cfg.cli;
+        renderCLI(cfg.cli, animateCLI);
 
         cfg.nodes.forEach(function (n, idx) {
           document.getElementById('n' + (idx + 1) + '-title').textContent = n[0];
@@ -1668,13 +1848,12 @@
 
       initTablist('mode', function (tab) {
         modePanel.setAttribute('aria-labelledby', tab.id);
-        renderMode(tab.getAttribute('data-mode'));
+        renderMode(tab.getAttribute('data-mode'), true);
       });
-      renderMode('http');
+      renderMode('http', true);
 
-      /* Simulate request hopping across nodes */
-      var sendBtn = document.getElementById('send-req-btn');
-      sendBtn.addEventListener('click', function () {
+      /* Simulate request hopping across nodes (manual button + live auto-stream) */
+      function emitSimulatedEvent() {
         var cfg = modes[activeMode];
         var ev = cfg.sampleEvents[sampleIdx % cfg.sampleEvents.length];
         sampleIdx++;
@@ -1695,23 +1874,54 @@
         }
         inspectorCount.textContent = inspectorList.children.length + ' events';
         window.setTimeout(function () { row.classList.remove('fresh'); }, 900);
-      });
+      }
 
-      /* Pause / Play persistent flow animation (WCAG 2.2.2) */
+      var sendBtn = document.getElementById('send-req-btn');
+      sendBtn.addEventListener('click', emitSimulatedEvent);
+
+      /* Pause / Play persistent flow + auto-stream animation (WCAG 2.2.2) */
       var playground = document.getElementById('playground');
       var motionBtn = document.getElementById('toggle-motion');
+      var autoStreamTimer = null;
+
+      function startAutoStream() {
+        stopAutoStream();
+        if (reduceMotion || playground.classList.contains('paused')) return;
+        autoStreamTimer = window.setInterval(function () {
+          if (document.hidden || playground.classList.contains('paused')) return;
+          emitSimulatedEvent();
+        }, 2800);
+      }
+      function stopAutoStream() {
+        if (autoStreamTimer) {
+          window.clearInterval(autoStreamTimer);
+          autoStreamTimer = null;
+        }
+      }
+
       if (reduceMotion) {
         playground.classList.add('paused');
         motionBtn.textContent = 'Play Flow';
+      } else {
+        startAutoStream();
       }
       motionBtn.addEventListener('click', function () {
         var paused = playground.classList.toggle('paused');
         motionBtn.textContent = paused ? 'Play Flow' : 'Pause Flow';
+        if (paused) stopAutoStream();
+        else startAutoStream();
       });
 
-      /* ================= Feature Filter & Cursor Glow ================= */
+      /* ================= Feature Filter, Stagger, Cursor Glow & 3D Micro-Tilt ================= */
       var filterBtns = document.querySelectorAll('.filter-pill');
       var featureCards = document.querySelectorAll('#features-grid .card');
+
+      featureCards.forEach(function (card, idx) {
+        card.style.setProperty('--stagger', (idx % 3) * 70 + 'ms');
+      });
+      document.querySelectorAll('.steps .step').forEach(function (step, idx) {
+        step.style.setProperty('--stagger', idx * 90 + 'ms');
+      });
 
       filterBtns.forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -1728,10 +1938,38 @@
         document.querySelectorAll('.card').forEach(function (card) {
           card.addEventListener('pointermove', function (e) {
             var rect = card.getBoundingClientRect();
-            card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
-            card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+            var x = e.clientX - rect.left;
+            var y = e.clientY - rect.top;
+            card.style.setProperty('--mx', x + 'px');
+            card.style.setProperty('--my', y + 'px');
+            var rx = ((y / rect.height) - 0.5) * -4.5;
+            var ry = ((x / rect.width) - 0.5) * 4.5;
+            card.classList.add('tilting');
+            card.style.transform = 'perspective(800px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-2px)';
+          });
+          card.addEventListener('pointerleave', function () {
+            card.classList.remove('tilting');
+            card.style.transform = '';
           });
         });
+      }
+
+      /* ================= Animated Count-Up Metrics ================= */
+      function animateCountUp(el) {
+        var target = parseInt(el.getAttribute('data-target'), 10);
+        if (isNaN(target) || target === 0 || reduceMotion) {
+          el.textContent = String(target || 0);
+          return;
+        }
+        var duration = 700;
+        var start = performance.now();
+        function frame(now) {
+          var p = Math.min(1, (now - start) / duration);
+          var eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = String(Math.round(target * eased));
+          if (p < 1) window.requestAnimationFrame(frame);
+        }
+        window.requestAnimationFrame(frame);
       }
 
       /* ================= Reveal on Scroll ================= */
@@ -1743,6 +1981,7 @@
           entries.forEach(function (entry) {
             if (entry.isIntersecting) {
               entry.target.classList.add('visible');
+              entry.target.querySelectorAll('.count-up').forEach(animateCountUp);
               io.unobserve(entry.target);
             }
           });
