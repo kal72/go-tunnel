@@ -83,60 +83,60 @@ jobs:
             IMAGE=ghcr.io/${{ github.repository_owner }}/gotunnel:dev
             ACME_ENV="${{ github.event.inputs.acme_env }}"
             if [ -z "$ACME_ENV" ]; then ACME_ENV=production; fi
-            sudo podman login ghcr.io -u ${{ github.repository_owner }} -p ${{ secrets.GHCR_TOKEN }}
-            sudo podman pull $IMAGE
+            podman login ghcr.io -u ${{ github.repository_owner }} -p ${{ secrets.GHCR_TOKEN }}
+            podman pull $IMAGE
 
-            sudo mkdir -p cert-cache
+            mkdir -p cert-cache
 
             CERT_CONTENT="${{ secrets.WILDCARD_CERT_CONTENT }}"
             KEY_CONTENT="${{ secrets.WILDCARD_KEY_CONTENT }}"
             
             if [ -n "$CERT_CONTENT" ] && [ -n "$KEY_CONTENT" ]; then
               echo "Memasang certificate wildcard dari GitHub Secrets..."
-              echo "$CERT_CONTENT" | sudo tee cert-cache/cloudflare-cert.pem > /dev/null
-              echo "$KEY_CONTENT" | sudo tee cert-cache/cloudflare-key.pem > /dev/null
+              echo "$CERT_CONTENT" | tee cert-cache/cloudflare-cert.pem > /dev/null
+              echo "$KEY_CONTENT" | tee cert-cache/cloudflare-key.pem > /dev/null
             fi
 
-            sudo podman stop tunnel || true
-            sudo podman rm tunnel || true
-            sudo podman run -d --name tunnel \
+            podman stop tunnel || true
+            podman rm tunnel || true
+            podman run -d --name tunnel \
               -p 127.0.0.1:8444:443 \
               -v "$(pwd)/cert-cache:/app/cert-cache:Z" \
               -v "$(pwd)/downloads:/app/downloads:Z" \
               -e PROXY_HTTPS_PORT=443 \
-              -e GATEWAY_DOMAIN=${{ secrets.GATEWAY_DOMAIN }} \
-              -e TUNNEL_DOMAIN=${{ secrets.TUNNEL_DOMAIN }} \
+              -e GATEWAY_DOMAIN="${{ secrets.GATEWAY_DOMAIN }}" \
+              -e TUNNEL_DOMAIN="${{ secrets.TUNNEL_DOMAIN }}" \
               -e ACME_ENABLE="${{ secrets.ACME_ENABLE }}" \
               -e ACME_ENV="$ACME_ENV" \
               -e CLI_LATEST_VERSION="${{ env.CLI_VERSION }}" \
               -e REDIS_ADDR="host.containers.internal:6379" \
               -e REDIS_DB="0" \
               -e DOMAIN_REDIS_DB="1" \
-              -e JWT_SECRET=${{ secrets.JWT_SECRET }} \
-              -e WILDCARD_DOMAIN=${{ secrets.WILDCARD_DOMAIN }} \
+              -e JWT_SECRET="${{ secrets.JWT_SECRET }}" \
+              -e WILDCARD_DOMAIN="${{ secrets.WILDCARD_DOMAIN }}" \
               -e WILDCARD_CERT_PATH="/app/cert-cache/cloudflare-cert.pem" \
               -e WILDCARD_KEY_PATH="/app/cert-cache/cloudflare-key.pem" \
-              -e DB_HOST=${{ secrets.DB_HOST }} \
-              -e DB_PORT=${{ secrets.DB_PORT }} \
-              -e DB_USER=${{ secrets.DB_USER }} \
-              -e DB_PASS=${{ secrets.DB_PASS }} \
-              -e DB_NAME=${{ secrets.DB_NAME }} \
-              -e DB_SSLMODE=${{ secrets.DB_SSLMODE }} \
-              -e WEBUI_DOMAIN=${{ secrets.WEBUI_DOMAIN }} \
-              -e WEBUI_PORT=${{ secrets.WEBUI_PORT }} \
+              -e DB_HOST="${{ secrets.DB_HOST }}" \
+              -e DB_PORT="${{ secrets.DB_PORT }}" \
+              -e DB_USER="${{ secrets.DB_USER }}" \
+              -e DB_PASS="${{ secrets.DB_PASS }}" \
+              -e DB_NAME="${{ secrets.DB_NAME }}" \
+              -e DB_SSLMODE="${{ secrets.DB_SSLMODE }}" \
+              -e WEBUI_DOMAIN="${{ secrets.WEBUI_DOMAIN }}" \
+              -e WEBUI_PORT="${{ secrets.WEBUI_PORT }}" \
               $IMAGE
 
             echo "⏳ Menunggu container booting (5 detik)..."
             sleep 5
-            STATUS=$(sudo podman inspect -f '{{.State.Status}}' tunnel)
+            STATUS=$(podman inspect -f '{{.State.Status}}' tunnel)
             if [ "$STATUS" != "running" ]; then
               echo "❌ Error: Deployment GAGAL! Container crash/berhenti (Status: $STATUS)."
-              sudo podman logs tunnel
+              podman logs tunnel
               exit 1
             else
               echo "✅ Sukses: Deployment BERHASIL! Container berjalan dengan sehat."
               echo "--- Log Terakhir ---"
-              sudo podman logs tunnel | tail -n 20
+              podman logs tunnel | tail -n 20
             fi
 
 
@@ -217,58 +217,58 @@ jobs:
             IMAGE=ghcr.io/${{ github.repository_owner }}/gotunnel:${VERSION}
             ACME_ENV="${{ github.event.inputs.acme_env }}"
             if [ -z "$ACME_ENV" ]; then ACME_ENV=production; fi
-            sudo podman login ghcr.io -u ${{ github.repository_owner }} -p ${{ secrets.GHCR_TOKEN }}
-            sudo podman pull $IMAGE
-            
-            sudo mkdir -p cert-cache
+            podman login ghcr.io -u ${{ github.repository_owner }} -p ${{ secrets.GHCR_TOKEN }}
+            podman pull $IMAGE
+
+            mkdir -p cert-cache
 
             CERT_CONTENT="${{ secrets.WILDCARD_CERT_CONTENT }}"
             KEY_CONTENT="${{ secrets.WILDCARD_KEY_CONTENT }}"
-            
+
             if [ -n "$CERT_CONTENT" ] && [ -n "$KEY_CONTENT" ]; then
               echo "Memasang certificate wildcard dari GitHub Secrets..."
-              echo "$CERT_CONTENT" | sudo tee cert-cache/cloudflare-cert.pem > /dev/null
-              echo "$KEY_CONTENT" | sudo tee cert-cache/cloudflare-key.pem > /dev/null
+              echo "$CERT_CONTENT" | tee cert-cache/cloudflare-cert.pem > /dev/null
+              echo "$KEY_CONTENT" | tee cert-cache/cloudflare-key.pem > /dev/null
             fi
 
-            sudo podman stop tunnel || true
-            sudo podman rm tunnel || true
-            sudo podman run -d --name tunnel \
+            podman stop tunnel || true
+            podman rm tunnel || true
+            podman run -d --name tunnel \
               -p 127.0.0.1:8444:443 \
               -v "$(pwd)/cert-cache:/app/cert-cache:Z" \
               -v "$(pwd)/downloads:/app/downloads:Z" \
               -e PROXY_HTTPS_PORT=443 \
-              -e GATEWAY_DOMAIN=${{ secrets.GATEWAY_DOMAIN }} \
-              -e TUNNEL_DOMAIN=${{ secrets.TUNNEL_DOMAIN }} \
+              -e GATEWAY_DOMAIN="${{ secrets.GATEWAY_DOMAIN }}" \
+              -e TUNNEL_DOMAIN="${{ secrets.TUNNEL_DOMAIN }}" \
               -e ACME_ENABLE="${{ secrets.ACME_ENABLE }}" \
               -e ACME_ENV="$ACME_ENV" \
               -e CLI_LATEST_VERSION="${{ env.CLI_VERSION }}" \
               -e REDIS_ADDR="host.containers.internal:6379" \
               -e REDIS_DB="0" \
               -e DOMAIN_REDIS_DB="1" \
-              -e JWT_SECRET=${{ secrets.JWT_SECRET }} \
-              -e WILDCARD_DOMAIN=${{ secrets.WILDCARD_DOMAIN }} \
+              -e JWT_SECRET="${{ secrets.JWT_SECRET }}" \
+              -e WILDCARD_DOMAIN="${{ secrets.WILDCARD_DOMAIN }}" \
               -e WILDCARD_CERT_PATH="/app/cert-cache/cloudflare-cert.pem" \
               -e WILDCARD_KEY_PATH="/app/cert-cache/cloudflare-key.pem" \
-              -e DB_HOST=${{ secrets.DB_HOST }} \
-              -e DB_PORT=${{ secrets.DB_PORT }} \
-              -e DB_USER=${{ secrets.DB_USER }} \
-              -e DB_PASS=${{ secrets.DB_PASS }} \
-              -e DB_NAME=${{ secrets.DB_NAME }} \
-              -e DB_SSLMODE=${{ secrets.DB_SSLMODE }} \
-              -e WEBUI_DOMAIN=${{ secrets.WEBUI_DOMAIN }} \
-              -e WEBUI_PORT=${{ secrets.WEBUI_PORT }} \
+              -e DB_HOST="${{ secrets.DB_HOST }}" \
+              -e DB_PORT="${{ secrets.DB_PORT }}" \
+              -e DB_USER="${{ secrets.DB_USER }}" \
+              -e DB_PASS="${{ secrets.DB_PASS }}" \
+              -e DB_NAME="${{ secrets.DB_NAME }}" \
+              -e DB_SSLMODE="${{ secrets.DB_SSLMODE }}" \
+              -e WEBUI_DOMAIN="${{ secrets.WEBUI_DOMAIN }}" \
+              -e WEBUI_PORT="${{ secrets.WEBUI_PORT }}" \
               $IMAGE
 
             echo "⏳ Menunggu container booting (5 detik)..."
             sleep 5
-            STATUS=$(sudo podman inspect -f '{{.State.Status}}' tunnel)
+            STATUS=$(podman inspect -f '{{.State.Status}}' tunnel)
             if [ "$STATUS" != "running" ]; then
               echo "❌ Error: Deployment GAGAL! Container crash/berhenti (Status: $STATUS)."
-              sudo podman logs tunnel
+              podman logs tunnel
               exit 1
             else
               echo "✅ Sukses: Deployment BERHASIL! Container berjalan dengan sehat."
               echo "--- Log Terakhir ---"
-              sudo podman logs tunnel | tail -n 20
+              podman logs tunnel | tail -n 20
             fi
