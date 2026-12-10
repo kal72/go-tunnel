@@ -43,7 +43,7 @@ jobs:
       - name: Build & Push DEV Image
         run: |
           IMAGE=ghcr.io/${{ github.repository_owner }}/gotunnel:dev
-          docker build -t $IMAGE .
+          docker build --provenance=false --sbom=false -t $IMAGE .
           docker push $IMAGE
 
       - name: Prune Untagged Images
@@ -52,8 +52,8 @@ jobs:
           token: ${{ secrets.GHCR_TOKEN }}
           user: ${{ github.repository_owner }}
           container: gotunnel
-          prune-untagged: true  # Keep only untagged (SHA-only) images for deletion
-          keep-younger-than: 0 # Safety buffer: Keep the 3 newest untagged images just in case
+          prune-untagged: true
+          keep-younger-than: 1 # Prevent deleting manifests/attestations from the active build
 
   deploy-dev:
     if: ${{ github.event.inputs.target == 'dev' }}
@@ -173,7 +173,7 @@ jobs:
       - name: Build & Push Release Image
         run: |
           IMAGE=ghcr.io/${{ github.repository_owner }}/gotunnel:${VERSION}
-          docker build -t $IMAGE .
+          docker build --provenance=false --sbom=false -t $IMAGE .
           docker tag $IMAGE ghcr.io/${{ github.repository_owner }}/gotunnel:latest
           docker push $IMAGE
           docker push ghcr.io/${{ github.repository_owner }}/gotunnel:latest
@@ -184,8 +184,8 @@ jobs:
           token: ${{ secrets.GHCR_TOKEN }}
           user: ${{ github.repository_owner }}
           container: gotunnel
-          prune-untagged: true  # Keep only untagged (SHA-only) images for deletion
-          keep-younger-than: 0 # Safety buffer: Keep the 3 newest untagged images just in case
+          prune-untagged: true
+          keep-younger-than: 1 # Prevent deleting manifests/attestations from the active build
 
 
   deploy-release:
