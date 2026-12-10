@@ -51,6 +51,12 @@ build-clients:
 	GOOS=linux GOARCH=amd64 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-linux-amd64 ./cmd/client/main.go
 	GOOS=linux GOARCH=arm64 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-linux-arm64 ./cmd/client/main.go
 	GOOS=windows GOARCH=amd64 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-windows-amd64.exe ./cmd/client/main.go
+	@if [ ! -f ./downloads/wintun.dll ]; then \
+		echo "Downloading official wintun.dll (amd64) for Windows TUN mode..."; \
+		(curl -fsSL https://www.wintun.net/builds/wintun-0.14.1.zip -o /tmp/wintun.zip \
+		&& unzip -p /tmp/wintun.zip wintun/bin/amd64/wintun.dll > ./downloads/wintun.dll \
+		&& rm -f /tmp/wintun.zip) || echo "[Warning] Could not download wintun.dll; Windows --tun mode will require manual wintun.dll"; \
+	fi
 
 test:
 	@echo "Running unit tests..."

@@ -21,6 +21,7 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 
+	"gotunnel/internal/client/tun"
 	"gotunnel/internal/shared/protocol"
 )
 
@@ -30,7 +31,10 @@ type ConnectConfig struct {
 	AuthToken     string
 	ShareName     string
 	ListenAddr    string
+	Routes        []string
 	SkipTLSVerify bool
+	EnableTUN     bool
+	EnableDNS     bool
 }
 
 // ConnectAgent exposes a local auto-detect SOCKS5 + HTTP proxy forwarded to a remote ShareAgent.
@@ -62,13 +66,27 @@ func NewConnectAgent(cfg *ConnectConfig) *ConnectAgent {
 	}
 }
 
-// RunForever starts the local proxy listener and maintains the upstream Yamux connection.
+// RunForever starts either the transparent L3 TUN interface (--tun) or the local SOCKS5/HTTP proxy.
 func (c *ConnectAgent) RunForever() error {
+	return c.Run(context.Background())
+}
+
+// Run starts the connect agent and stops cleanly when ctx is cancelled (restoring TUN routes if active).
+func (c *ConnectAgent) Run(ctx context.Context) error {
+	if c.cfg.EnableTUN {
+		return c.runTUN(ctx)
+	}
+
 	ln, err := net.Listen("tcp", c.cfg.ListenAddr)
 	if err != nil {
 		return fmt.Errorf("listen local proxy %s: %w", c.cfg.ListenAddr, err)
 	}
 	defer func() { _ = ln.Close() }()
+
+	go func() {
+		<-ctx.Done()
+		_ = ln.Close()
+	}()
 
 	c.logger.Info("[connect] local SOCKS5/HTTP proxy listening",
 		zap.String("listen", c.cfg.ListenAddr),
@@ -77,7 +95,7 @@ func (c *ConnectAgent) RunForever() error {
 
 	go func() {
 		defer func() { _ = recover() }()
-		c.maintainSession()
+		c.maintainSession(ctx)
 	}()
 
 	for {
@@ -96,13 +114,41 @@ func (c *ConnectAgent) RunForever() error {
 	}
 }
 
-func (c *ConnectAgent) maintainSession() {
+func (c *ConnectAgent) runTUN(ctx context.Context) error {
+	eng, err := tun.Start(tun.Config{
+		Dial:       c.dialRemote,
+		Logger:     c.logger,
+		TunnelHost: c.cfg.TunnelAddr,
+		Routes:     c.cfg.Routes,
+		EnableDNS:  c.cfg.EnableDNS,
+	})
+	if err != nil {
+		return err
+	}
+	defer func() { _ = eng.Close() }()
+
+	go func() {
+		defer func() { _ = recover() }()
+		c.maintainSession(ctx)
+	}()
+
+	<-ctx.Done()
+	return nil
+}
+
+func (c *ConnectAgent) maintainSession(ctx context.Context) {
 	backoff := 1 * time.Second
 	maxBackoff := 30 * time.Second
 
 	for {
+		if ctx.Err() != nil {
+			return
+		}
 		start := time.Now()
-		if err := c.connectOnce(); err != nil {
+		if err := c.connectOnce(ctx); err != nil {
+			if ctx.Err() != nil {
+				return
+			}
 			c.logger.Error("[connect] tunnel error", zap.Error(err))
 		}
 		if time.Since(start) > 30*time.Second {
@@ -114,7 +160,11 @@ func (c *ConnectAgent) maintainSession() {
 		sleepDuration := backoff + jitter
 
 		c.logger.Info("[connect] reconnecting after backoff", zap.Duration("sleep", sleepDuration))
-		time.Sleep(sleepDuration)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(sleepDuration):
+		}
 
 		backoff *= 2
 		if backoff > maxBackoff {
@@ -123,7 +173,7 @@ func (c *ConnectAgent) maintainSession() {
 	}
 }
 
-func (c *ConnectAgent) connectOnce() error {
+func (c *ConnectAgent) connectOnce(ctx context.Context) error {
 	dialAddr := c.cfg.TunnelAddr
 	if !strings.Contains(dialAddr, ":") {
 		dialAddr += ":443"
@@ -138,7 +188,7 @@ func (c *ConnectAgent) connectOnce() error {
 		NetDialer: &net.Dialer{Timeout: 30 * time.Second},
 		Config:    tlsCfg,
 	}
-	conn, err := dialer.DialContext(context.Background(), "tcp", dialAddr)
+	conn, err := dialer.DialContext(ctx, "tcp", dialAddr)
 	if err != nil {
 		return err
 	}
@@ -150,6 +200,11 @@ func (c *ConnectAgent) connectOnce() error {
 	}
 	defer func() {
 		c.setSession(nil)
+		_ = sess.Close()
+	}()
+
+	go func() {
+		<-ctx.Done()
 		_ = sess.Close()
 	}()
 

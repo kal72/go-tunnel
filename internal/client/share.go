@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/yamux"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
+	"golang.org/x/net/dns/dnsmessage"
 
 	"gotunnel/internal/shared/protocol"
 )
@@ -193,6 +194,11 @@ func (a *ShareAgent) handleDialStream(stream io.ReadWriteCloser) {
 		return
 	}
 
+	if target == protocol.ShareDNSTarget {
+		a.handleDNSStream(stream)
+		return
+	}
+
 	dialTarget, err := a.resolveAndCheckTarget(target)
 	if err != nil {
 		a.logger.Warn("[share] blocked target", zap.String("target", target), zap.Error(err))
@@ -265,4 +271,109 @@ func ipMatchesAnyCIDR(ip net.IP, cidrs []net.IPNet) bool {
 		}
 	}
 	return false
+}
+
+// handleDNSStream resolves a single DNS wire query using the host's local OS/LAN resolver.
+func (a *ShareAgent) handleDNSStream(stream io.ReadWriteCloser) {
+	if err := protocol.WriteDialStatus(stream, true, ""); err != nil {
+		return
+	}
+	rawQuery, err := protocol.ReadDNSPacket(stream)
+	if err != nil {
+		return
+	}
+	resp, err := a.resolveDNSWire(rawQuery)
+	if err != nil {
+		return
+	}
+	_ = protocol.WriteDNSPacket(stream, resp)
+}
+
+func (a *ShareAgent) resolveDNSWire(rawQuery []byte) ([]byte, error) {
+	var p dnsmessage.Parser
+	hdr, err := p.Start(rawQuery)
+	if err != nil {
+		return nil, err
+	}
+	q, err := p.Question()
+	if err != nil {
+		return nil, err
+	}
+
+	respHdr := dnsmessage.Header{
+		ID:                 hdr.ID,
+		Response:           true,
+		RecursionDesired:   hdr.RecursionDesired,
+		RecursionAvailable: true,
+		RCode:              dnsmessage.RCodeSuccess,
+	}
+
+	host := strings.TrimSuffix(q.Name.String(), ".")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	var answers []dnsmessage.Resource
+	switch q.Type {
+	case dnsmessage.TypeA:
+		ips, lookupErr := net.DefaultResolver.LookupIP(ctx, "ip4", host)
+		if lookupErr != nil {
+			respHdr.RCode = dnsmessage.RCodeNameError
+		} else {
+			for _, ip := range ips {
+				ip4 := ip.To4()
+				if ip4 == nil {
+					continue
+				}
+				if len(a.cfg.AllowedCIDRs) > 0 && !ipMatchesAnyCIDR(ip4, a.cfg.AllowedCIDRs) {
+					continue
+				}
+				var addr [4]byte
+				copy(addr[:], ip4)
+				answers = append(answers, dnsmessage.Resource{
+					Header: dnsmessage.ResourceHeader{
+						Name:  q.Name,
+						Type:  dnsmessage.TypeA,
+						Class: dnsmessage.ClassINET,
+						TTL:   60,
+					},
+					Body: &dnsmessage.AResource{A: addr},
+				})
+			}
+		}
+	case dnsmessage.TypeAAAA:
+		ips, lookupErr := net.DefaultResolver.LookupIP(ctx, "ip6", host)
+		if lookupErr != nil {
+			respHdr.RCode = dnsmessage.RCodeNameError
+		} else {
+			for _, ip := range ips {
+				ip16 := ip.To16()
+				if ip16 == nil || ip.To4() != nil {
+					continue
+				}
+				if len(a.cfg.AllowedCIDRs) > 0 && !ipMatchesAnyCIDR(ip16, a.cfg.AllowedCIDRs) {
+					continue
+				}
+				var addr [16]byte
+				copy(addr[:], ip16)
+				answers = append(answers, dnsmessage.Resource{
+					Header: dnsmessage.ResourceHeader{
+						Name:  q.Name,
+						Type:  dnsmessage.TypeAAAA,
+						Class: dnsmessage.ClassINET,
+						TTL:   60,
+					},
+					Body: &dnsmessage.AAAAResource{AAAA: addr},
+				})
+			}
+		}
+	default:
+		// Return empty NOERROR for unsupported record types (e.g. HTTPS/SVCB).
+	}
+
+	msg := dnsmessage.Message{
+		Header:    respHdr,
+		Questions: []dnsmessage.Question{q},
+		Answers:   answers,
+	}
+	return msg.Pack()
 }

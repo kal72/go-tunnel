@@ -47,7 +47,7 @@ func main() {
 			{name: "run", args: "[--token gtk_xxx] <config_name>", desc: "Run a remote configuration"},
 			{name: "forward", args: "<hostname> <port>", desc: "Forward a local port to a TCP tunnel"},
 			{name: "share", args: "[--token gtk_xxx] [--allow cidr] <name>", desc: "Share this host's LAN & internet"},
-			{name: "connect", args: "[--token gtk_xxx] [--listen addr] <name>", desc: "Connect to a shared network (SOCKS5/HTTP)"},
+			{name: "connect", args: "[--token gtk_xxx] [--listen addr | --tun --route cidr] <name>", desc: "Connect to a shared network (Proxy or TUN VPN)"},
 			{name: "update", desc: "Update gotunnel to the latest version"},
 			{name: "logout", desc: "Logout and clear credentials"},
 			{name: "uninstall", desc: "Uninstall gotunnel and clear local data"},
@@ -86,8 +86,9 @@ func main() {
 		fmt.Fprintf(os.Stderr, "  1. On the target host/LAN (full LAN + internet exit, or restrict with --allow):\n")
 		fmt.Fprintf(os.Stderr, "    gotunnel share office-lan\n")
 		fmt.Fprintf(os.Stderr, "    gotunnel share --allow 192.168.1.0/24 office-lan\n\n")
-		fmt.Fprintf(os.Stderr, "  2. On your client machine (starts auto-detect SOCKS5 + HTTP proxy):\n")
-		fmt.Fprintf(os.Stderr, "    gotunnel connect office-lan --listen 127.0.0.1:1080\n\n")
+		fmt.Fprintf(os.Stderr, "  2. On your client machine (Proxy mode or transparent TUN VPN mode):\n")
+		fmt.Fprintf(os.Stderr, "    gotunnel connect office-lan --listen 127.0.0.1:1080\n")
+		fmt.Fprintf(os.Stderr, "    sudo gotunnel connect --tun --route 192.168.1.0/24 office-lan\n\n")
 
 		fmt.Fprintf(os.Stderr, "\033[1mUsage:\033[0m\n")
 		fmt.Fprintf(os.Stderr, "  gotunnel [options]\n\n")
@@ -306,13 +307,25 @@ func main() {
 		connectCmd.StringVar(tokenFlag, "t", "", "API key for authentication (shorthand)")
 		listenFlag := connectCmd.String("listen", "127.0.0.1:1080", "Local SOCKS5/HTTP proxy listen address")
 		connectCmd.StringVar(listenFlag, "l", "127.0.0.1:1080", "Local proxy listen address (shorthand)")
+		tunFlag := connectCmd.Bool("tun", false, "Enable transparent L3 TUN VPN mode (requires sudo/Administrator)")
+		routeFlag := connectCmd.String("route", "", "Comma-separated CIDRs to route via TUN (e.g. 192.168.1.0/24 or 0.0.0.0/0)")
+		dnsFlag := connectCmd.Bool("dns", true, "Forward DNS queries over TUN to the share host's LAN resolver")
 		_ = connectCmd.Parse(flag.Args()[1:])
 
 		if connectCmd.NArg() < 1 {
-			fmt.Println("Error: share name is required. Usage: gotunnel connect [-token gtk_xxx] [-listen 127.0.0.1:1080] <name>")
+			fmt.Println("Error: share name is required. Usage: gotunnel connect [--token gtk_xxx] [--listen 127.0.0.1:1080 | --tun --route cidr] <name>")
 			os.Exit(1)
 		}
 		shareName := connectCmd.Arg(0)
+
+		var routes []string
+		if *routeFlag != "" {
+			routes = strings.Split(*routeFlag, ",")
+		}
+		if *tunFlag && len(routes) == 0 {
+			fmt.Fprintln(os.Stderr, "Error: --route is required when --tun is enabled (e.g. --route 192.168.1.0/24 or --route 0.0.0.0/0)")
+			os.Exit(1)
+		}
 
 		token := resolveDirectToken(*tokenFlag)
 		info, err := client.FetchServerInfo(ServerURL, token)
@@ -326,9 +339,15 @@ func main() {
 			AuthToken:     info.AuthToken,
 			ShareName:     shareName,
 			ListenAddr:    *listenFlag,
+			EnableTUN:     *tunFlag,
+			Routes:        routes,
+			EnableDNS:     *dnsFlag,
 		})
-		if err := agent.RunForever(); err != nil {
-			log.Fatalf("Connect error: %v", err)
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		runErr := agent.Run(ctx)
+		stop()
+		if runErr != nil {
+			log.Fatalf("Connect error: %v", runErr)
 		}
 
 	default:

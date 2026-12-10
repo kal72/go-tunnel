@@ -8,6 +8,9 @@ set INSTALL_DIR=%USERPROFILE%\.gotunnel\bin
 if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"
 move /y gotunnel.exe "%INSTALL_DIR%\gotunnel.exe" >nul
 
+echo Downloading wintun.dll for transparent TUN VPN mode...
+curl -fsSL "%DL_URL%/wintun.dll" -o "%INSTALL_DIR%\wintun.dll" 2>nul || echo [Info] wintun.dll not found on server (optional; only needed for --tun mode).
+
 echo.
 echo Checking environment variables...
 powershell -Command "$userPath = [Environment]::GetEnvironmentVariable('Path', 'User'); if ($userPath -notlike '*%INSTALL_DIR%*') { [Environment]::SetEnvironmentVariable('Path', $userPath + ';%INSTALL_DIR%', 'User'); Write-Host 'Added %INSTALL_DIR% to your PATH. Please restart your terminal for changes to take effect.' } else { Write-Host '%INSTALL_DIR% is already in your PATH.' }"

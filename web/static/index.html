@@ -1001,7 +1001,7 @@
               <button type="button" class="tab-btn" role="tab" id="mode-http" aria-selected="true" data-mode="http">HTTPS Web App</button>
               <button type="button" class="tab-btn" role="tab" id="mode-mc" aria-selected="false" data-mode="mc">Minecraft (Port 443)</button>
               <button type="button" class="tab-btn" role="tab" id="mode-tcp" aria-selected="false" data-mode="tcp">TCP Forward (RDP / DB)</button>
-              <button type="button" class="tab-btn" role="tab" id="mode-share" aria-selected="false" data-mode="share">Share &amp; Connect (LAN)</button>
+              <button type="button" class="tab-btn" role="tab" id="mode-share" aria-selected="false" data-mode="share">Share &amp; TUN VPN</button>
             </div>
 
             <div class="playground-controls">
@@ -1074,15 +1074,6 @@
               <div class="inspector-list" id="inspector-list" aria-live="polite"></div>
             </div>
           </div>
-          <details class="faq-item">
-            <summary>
-              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </summary>
-            <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
-            </div>
-          </details>
         </div>
       </div>
     </section>
@@ -1142,10 +1133,10 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a4 4 0 014 4v2h2a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8a2 2 0 012-2h2V6a4 4 0 014-4z"/><path d="M9 14h6"/></svg>
             </div>
             <div class="card-meta">
-              <h3>Share &amp; Connect (LAN Exit)</h3>
+              <h3>Share &amp; Transparent TUN VPN</h3>
               <span class="card-tag">Networking</span>
             </div>
-            <p>Run <code>gotunnel share</code> on a remote host and <code>gotunnel connect</code> on your laptop for an instant auto-detect SOCKS5 + HTTP proxy with optional <code>--allow</code> CIDR rules.</p>
+            <p>Run <code>gotunnel share</code> on a remote host and <code>gotunnel connect</code> on macOS, Linux, or Windows — choose zero-sudo SOCKS5/HTTP proxy or transparent L3 <code>--tun</code> VPN with remote LAN DNS and <code>--allow</code> CIDR rules.</p>
           </article>
 
           <article class="card reveal" data-cat="security">
@@ -1180,15 +1171,6 @@
             </div>
             <p>Pre-compiled binaries for macOS, Linux, and Windows served directly from your Web UI, with jittered exponential backoff and one-command updates.</p>
           </article>
-          <details class="faq-item">
-            <summary>
-              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </summary>
-            <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
-            </div>
-          </details>
         </div>
       </div>
     </section>
@@ -1247,15 +1229,6 @@
               </div>
             </div>
           </div>
-          <details class="faq-item">
-            <summary>
-              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </summary>
-            <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
-            </div>
-          </details>
         </div>
       </div>
     </section>
@@ -1311,8 +1284,8 @@
                 <td><span class="muted-note">&mdash; Extra ports or paid TCP</span></td>
               </tr>
               <tr>
-                <th scope="row">Private LAN &amp; exit node sharing</th>
-                <td class="us-col"><span class="yes">&#10003;</span> <code>share</code> / <code>connect</code> (SOCKS5+HTTP)</td>
+                <th scope="row">Private LAN &amp; transparent VPN</th>
+                <td class="us-col"><span class="yes">&#10003;</span> <code>share</code> / <code>connect</code> (Proxy &amp; <code>--tun</code>)</td>
                 <td><span class="no">&#10007;</span> <span class="muted-note">Requires separate VPN</span></td>
               </tr>
               <tr>
@@ -1322,15 +1295,6 @@
               </tr>
             </tbody>
           </table>
-          <details class="faq-item">
-            <summary>
-              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </summary>
-            <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
-            </div>
-          </details>
         </div>
       </div>
     </section>
@@ -1384,13 +1348,14 @@
               Players connect directly to <code>mc.yourdomain.com:443</code> from vanilla Java Edition. The Edge Proxy sniffs the initial Handshake packet (<code>0x00</code>), routes it over your Yamux tunnel, and in <code>minecraft-proxy</code> mode prepends a <code>PROXY TCP4</code> header for PaperMC/BungeeCord.
             </div>
           </details>
+
           <details class="faq-item">
             <summary>
-              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
+              <span>How do <code>gotunnel forward</code>, <code>share / connect</code>, and <code>--tun</code> differ?</span>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </summary>
             <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port over port 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> to access any IP or internal domain on the target LAN — either via zero-sudo SOCKS5/HTTP proxy (<code>--listen 127.0.0.1:1080</code>) or transparent L3 TUN VPN mode (<code>sudo gotunnel connect --tun --route 192.168.1.0/24 office-lan</code>) on macOS, Linux, and Windows (with automatic <code>wintun.dll</code> setup) without configuring any proxy.
             </div>
           </details>
         </div>
@@ -1408,15 +1373,6 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
           </a>
           <a href="/docs" class="btn btn-secondary">Read the Docs</a>
-          <details class="faq-item">
-            <summary>
-              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </summary>
-            <div class="faq-body">
-              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share office-lan</code> + <code>gotunnel connect office-lan</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
-            </div>
-          </details>
         </div>
       </div>
     </section>
@@ -1733,28 +1689,28 @@
           ]
         },
         share: {
-          badge: 'share & connect',
-          btnLabel: 'Route LAN / Exit Request',
+          badge: 'share & connect (--tun / proxy)',
+          btnLabel: 'Route LAN / DNS Packet',
           nodes: [
-            ['Client Laptop', 'SOCKS5 / HTTP', '127.0.0.1:1080'],
+            ['Client OS', 'TUN / SOCKS5', 'utun0 or 127.0.0.1:1080'],
             ['Tunnel Server', 'Share Bridge', 'RBAC Owner / Admin'],
-            ['Share Agent', 'gotunnel share', 'DNS + --allow CIDR check'],
-            ['Target LAN / Web', '192.168.1.x', 'Local IP & Internet Exit']
+            ['Share Agent', 'gotunnel share', 'LAN DNS + --allow CIDR'],
+            ['Target LAN / Web', '192.168.1.x', 'Internal Domains & Exit']
           ],
           cli:
             '<span class="cli-cmd">$</span> gotunnel share --allow 192.168.1.0/24 office-lan\n' +
             '<span class="cli-ok">&#10003; share registered</span> <span class="cli-dim">(share://office-lan, CIDR guarded)</span>\n\n' +
-            '<span class="cli-cmd">$</span> gotunnel connect office-lan --listen 127.0.0.1:1080\n' +
-            '<span class="cli-ok">&#10003; auto-detect SOCKS5 + HTTP proxy ready</span>\n' +
-            '<span class="cli-url">127.0.0.1:1080</span> <span class="cli-dim">-&gt; office-lan LAN &amp; internet</span>',
+            '<span class="cli-cmd">$</span> sudo gotunnel connect --tun --route 192.168.1.0/24 office-lan\n' +
+            '<span class="cli-ok">&#10003; transparent L3 TUN active</span> <span class="cli-dim">(macOS / Linux / Windows)</span>\n' +
+            '<span class="cli-url">192.168.1.0/24 + LAN DNS</span> <span class="cli-dim">-&gt; zero proxy config needed</span>',
           seedEvents: [
-            { method: 'SOCKS5', path: '192.168.1.1:80 (Office Router)', status: 'DIAL OK', ms: '13ms' },
-            { method: 'HTTP', path: 'CONNECT ifconfig.me:443', status: '200 OK', ms: '22ms' },
-            { method: 'SOCKS5', path: '192.168.1.20:5432 (Internal DB)', status: 'DIAL OK', ms: '9ms' }
+            { method: 'DNS', path: 'erp.office.local -> 192.168.1.25', status: 'RESOLVED', ms: '8ms' },
+            { method: 'TUN', path: 'TCP 192.168.1.1:80 (Office Router)', status: 'DIAL OK', ms: '13ms' },
+            { method: 'TUN', path: 'git pull https://git.office.local', status: '200 OK', ms: '19ms' }
           ],
           sampleEvents: [
-            { method: 'SOCKS5', path: '192.168.1.10:8080 (NAS UI)', status: 'DIAL OK', ms: '12ms' },
-            { method: 'HTTP', path: 'CONNECT internal.corp:443', status: '200 OK', ms: '17ms' },
+            { method: 'TUN', path: 'TCP 192.168.1.20:5432 (Internal DB)', status: 'DIAL OK', ms: '9ms' },
+            { method: 'SOCKS5', path: 'CONNECT ifconfig.me:443 (Exit)', status: '200 OK', ms: '21ms' },
             { method: 'CIDR', path: '8.8.8.8:53 (outside --allow)', status: 'BLOCKED', ms: '1ms' }
           ]
         }

@@ -484,6 +484,22 @@
                       <td class="px-4 py-3">Run tunnel using access token (headless/automated mode).</td>
                     </tr>
                     <tr>
+                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel forward &lt;host&gt; &lt;port&gt;</td>
+                      <td class="px-4 py-3">Forward a remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) to a local port over HTTPS 443.</td>
+                    </tr>
+                    <tr>
+                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel share [--allow cidr] &lt;name&gt;</td>
+                      <td class="px-4 py-3">Expose this host's local LAN and internet exit over Yamux (optionally restricted by CIDR).</td>
+                    </tr>
+                    <tr>
+                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel connect [--listen addr] &lt;name&gt;</td>
+                      <td class="px-4 py-3">Connect to a shared network via local auto-detect SOCKS5 + HTTP proxy (default <code>127.0.0.1:1080</code>).</td>
+                    </tr>
+                    <tr>
+                      <td class="px-4 py-3 font-mono text-amber-400">sudo gotunnel connect --tun --route &lt;cidr&gt; &lt;name&gt;</td>
+                      <td class="px-4 py-3">Connect in transparent L3 TUN VPN mode (macOS/Linux/Windows) with automatic remote LAN DNS — no proxy configuration required.</td>
+                    </tr>
+                    <tr>
                       <td class="px-4 py-3 font-mono text-amber-400">gotunnel logout</td>
                       <td class="px-4 py-3">Clear saved authentication credentials from your machine.</td>
                     </tr>

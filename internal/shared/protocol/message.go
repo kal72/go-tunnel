@@ -25,6 +25,9 @@ const (
 	DialStatusOK byte = 0
 	// DialStatusErr indicates the share provider failed to dial or rejected the target.
 	DialStatusErr byte = 1
+
+	// ShareDNSTarget is the reserved stream target for remote DNS resolution on a ShareAgent.
+	ShareDNSTarget = "dns://resolve"
 )
 
 // ShareRegisterMessage registers a CLI agent as a private network share provider.
@@ -172,4 +175,35 @@ func ReadDialStatus(r io.Reader) error {
 		return err
 	}
 	return errors.New(string(buf))
+}
+
+// WriteDNSPacket writes a length-prefixed raw DNS wire message (RFC 1035 TCP framing).
+func WriteDNSPacket(w io.Writer, pkt []byte) error {
+	if len(pkt) == 0 || len(pkt) > math.MaxUint16 {
+		return errors.New("invalid DNS packet length")
+	}
+	var hdr [2]byte
+	binary.BigEndian.PutUint16(hdr[:], uint16(len(pkt)))
+	if _, err := w.Write(hdr[:]); err != nil {
+		return err
+	}
+	_, err := w.Write(pkt)
+	return err
+}
+
+// ReadDNSPacket reads a length-prefixed raw DNS wire message.
+func ReadDNSPacket(r io.Reader) ([]byte, error) {
+	var hdr [2]byte
+	if _, err := io.ReadFull(r, hdr[:]); err != nil {
+		return nil, err
+	}
+	n := int(binary.BigEndian.Uint16(hdr[:]))
+	if n == 0 {
+		return nil, errors.New("empty DNS packet")
+	}
+	buf := make([]byte, n)
+	if _, err := io.ReadFull(r, buf); err != nil {
+		return nil, err
+	}
+	return buf, nil
 }

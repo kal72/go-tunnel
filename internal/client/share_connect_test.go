@@ -12,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/net/dns/dnsmessage"
 
 	"gotunnel/internal/shared/protocol"
 )
@@ -208,4 +209,39 @@ func TestConnectAgent_AutoDetectSOCKS5AndHTTPConnect(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "echo:via-http-connect", string(data))
 	})
+}
+
+func TestShareAgent_HandleDNSStream(t *testing.T) {
+	t.Parallel()
+
+	agent := NewShareAgent(&ShareConfig{})
+	c1, c2 := net.Pipe()
+	t.Cleanup(func() { _ = c1.Close(); _ = c2.Close() })
+
+	go agent.handleDialStream(c2)
+
+	require.NoError(t, protocol.WriteDataHeader(c1, protocol.ShareDNSTarget))
+	require.NoError(t, protocol.ReadDialStatus(c1))
+
+	queryMsg := dnsmessage.Message{
+		Header: dnsmessage.Header{ID: 4242, RecursionDesired: true},
+		Questions: []dnsmessage.Question{
+			{
+				Name:  dnsmessage.MustNewName("localhost."),
+				Type:  dnsmessage.TypeA,
+				Class: dnsmessage.ClassINET,
+			},
+		},
+	}
+	rawQ, err := queryMsg.Pack()
+	require.NoError(t, err)
+	require.NoError(t, protocol.WriteDNSPacket(c1, rawQ))
+
+	rawResp, err := protocol.ReadDNSPacket(c1)
+	require.NoError(t, err)
+
+	var resp dnsmessage.Message
+	require.NoError(t, resp.Unpack(rawResp))
+	assert.Equal(t, uint16(4242), resp.Header.ID)
+	assert.True(t, resp.Header.Response)
 }

@@ -18,7 +18,10 @@ Go-based reverse tunneling gateway that exposes private services over public TLS
 - **Access Token Authentication**: Generate long-lived Access Tokens (`gtk_` prefixed) from the Web UI for headless/automated deployments. Supports `--token` CLI flag and `GOTUNNEL_TOKEN` environment variable. Keys are SHA-256 hashed at rest with per-user limits (max 10 active keys, 365-day max expiry).
 - **Domain Management**: Centrally manage authorized subdomains under a base wildcard domain (e.g., `*.apps.com`) via Web UI.
 - **`gotunnel forward` — Local TCP Port Forwarding**: Forward a local port directly to any registered `mode=tcp` tunnel through the go-tunnel gateway (port 443). Supports any TCP protocol including RDP (3389), VNC (5900), MySQL (3306), PostgreSQL (5432), Redis (6379), MongoDB (27017), and MSSQL (1433). No SSH, stunnel, or VPN required. All traffic flows encrypted over HTTPS — immune to ISP and router port blocking. Usage: `gotunnel forward rdp.domain.com 3389` then connect to `localhost:3389`.
-- **Supports HTTP, HTTPS, TCP, Minecraft & Local Port Forwarding**: Flexible tunneling for web applications, raw TCP protocols (SSH, DB, Minecraft, etc.), and direct local port forwarding via `gotunnel forward`.
+- **`gotunnel share` & `gotunnel connect` — Private Network Sharing (Proxy & Transparent `--tun` VPN)**: Share a remote host's local LAN and internet exit over Yamux with owner/Admin RBAC and optional `--allow` CIDR filtering:
+  - **Proxy Mode (default, zero-sudo)**: Auto-detect SOCKS5 + HTTP `CONNECT` proxy on a single local port (`127.0.0.1:1080`).
+  - **Transparent L3 TUN VPN Mode (`--tun`)**: Cross-platform virtual network interface (`utun` on macOS, `tun` on Linux, `Wintun` on Windows with automatic `wintun.dll` download) powered by WireGuard TUN + gVisor netstack, with remote LAN DNS resolution over Yamux and split-tunnel/full-exit `--route` support (`sudo gotunnel connect --tun --route 192.168.1.0/24 office-lan`).
+- **Supports HTTP, HTTPS, TCP, Minecraft & Local Port Forwarding**: Flexible tunneling for web applications, raw TCP protocols (SSH, DB, Minecraft, etc.), direct local port forwarding via `gotunnel forward`, and private LAN/VPN sharing via `gotunnel share` / `gotunnel connect`.
 
 ## Tech Stack
 - **Language**: Go 1.26
@@ -121,6 +124,20 @@ gotunnel run --token gtk_your_api_key_here my-web-app
 # Or via environment variable
 export GOTUNNEL_TOKEN=gtk_your_api_key_here
 gotunnel run my-web-app
+
+# Private Network Sharing (LAN & Internet Exit)
+# On the target host/LAN:
+gotunnel share office-lan
+# Or restrict access to specific LAN subnets:
+gotunnel share --allow 192.168.1.0/24 office-lan
+
+# On your client machine — Proxy mode (SOCKS5 + HTTP on 127.0.0.1:1080, no sudo):
+gotunnel connect office-lan --listen 127.0.0.1:1080
+
+# Or Transparent L3 TUN VPN mode (direct curl/git/browser without proxy setup):
+sudo gotunnel connect --tun --route 192.168.1.0/24 office-lan
+# Full exit node (all LAN + internet traffic):
+sudo gotunnel connect --tun --route 0.0.0.0/0 office-lan
 ```
 
 ### 4. Local Port Forwarding (`gotunnel forward`)
