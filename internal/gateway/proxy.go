@@ -268,7 +268,7 @@ func (p *ProxyServer) handleConnection(conn net.Conn) {
 		}
 
 		// Not TLS and not Minecraft, let HTTPS server handle it to throw error.
-		tlsConn := tls.Server(bConn, p.httpSrv.TLSConfig)
+		tlsConn := tls.Server(mcConn, p.httpSrv.TLSConfig)
 		p.chanLn.SendConn(tlsConn)
 		return
 	}
