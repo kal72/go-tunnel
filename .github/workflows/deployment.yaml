@@ -97,8 +97,13 @@ jobs:
               echo "$KEY_CONTENT" | tee cert-cache/cloudflare-key.pem > /dev/null
             fi
 
-            podman stop tunnel || true
-            podman rm tunnel || true
+            if podman container exists tunnel; then
+              echo "Menghentikan dan menghapus container lama..."
+              podman stop tunnel || true
+              podman rm tunnel || true
+            else
+              echo "First deploy: belum ada container 'tunnel' sebelumnya."
+            fi
             podman run -d --name tunnel \
               -p 127.0.0.1:8444:443 \
               -v "$(pwd)/cert-cache:/app/cert-cache:Z" \
@@ -231,8 +236,13 @@ jobs:
               echo "$KEY_CONTENT" | tee cert-cache/cloudflare-key.pem > /dev/null
             fi
 
-            podman stop tunnel || true
-            podman rm tunnel || true
+            if podman container exists tunnel; then
+              echo "Menghentikan dan menghapus container lama..."
+              podman stop tunnel || true
+              podman rm tunnel || true
+            else
+              echo "First deploy: belum ada container 'tunnel' sebelumnya."
+            fi
             podman run -d --name tunnel \
               -p 127.0.0.1:8444:443 \
               -v "$(pwd)/cert-cache:/app/cert-cache:Z" \
