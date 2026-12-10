@@ -110,7 +110,7 @@ func NewProxy(env *config.ServerConfig, domainStore domainTunnel.DomainStore, ho
 
 	cert.WrapWithWildcardCert(tlsCfg, env.WildcardDomain, env.WildcardCertPath, env.WildcardKeyPath)
 
-	if len(tlsCfg.Certificates) == 0 && tlsCfg.GetCertificate == nil {
+	if p.acmeManager == nil && len(tlsCfg.Certificates) == 0 {
 		log.Println("[proxy] Dev Mode / Fallback: Generating self-signed certificate.")
 		fallback, err := cert.GenerateSelfSignedCert(env.GatewayDomain + "," + env.TunnelDomain + "," + env.WebUIDomain + ",localhost,127.0.0.1")
 		if err == nil {
