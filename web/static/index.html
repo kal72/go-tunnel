@@ -892,7 +892,8 @@
             <div class="tablist" role="tablist" aria-label="Tunnel protocol mode" data-tablist="mode">
               <button type="button" class="tab-btn" role="tab" id="mode-http" aria-selected="true" data-mode="http">HTTPS Web App</button>
               <button type="button" class="tab-btn" role="tab" id="mode-mc" aria-selected="false" data-mode="mc">Minecraft (Port 443)</button>
-              <button type="button" class="tab-btn" role="tab" id="mode-tcp" aria-selected="false" data-mode="tcp">Raw TCP (SSH / DB)</button>
+              <button type="button" class="tab-btn" role="tab" id="mode-tcp" aria-selected="false" data-mode="tcp">TCP Forward (RDP / DB)</button>
+              <button type="button" class="tab-btn" role="tab" id="mode-share" aria-selected="false" data-mode="share">Share &amp; Connect (LAN)</button>
             </div>
 
             <div class="playground-controls">
@@ -965,6 +966,15 @@
               <div class="inspector-list" id="inspector-list" aria-live="polite"></div>
             </div>
           </div>
+          <details class="faq-item">
+            <summary>
+              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -1013,10 +1023,21 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
             </div>
             <div class="card-meta">
-              <h3>TCP &amp; Minecraft on :443</h3>
+              <h3>TCP Forward &amp; Minecraft</h3>
               <span class="card-tag">Networking</span>
             </div>
-            <p>Protocol sniffing detects Minecraft Handshake packets right on port 443 and injects HAProxy PROXY v1 headers so PaperMC sees real player IPs.</p>
+            <p>Use <code>gotunnel forward</code> for RDP, PostgreSQL, MySQL, Redis, or VNC over port 443 — plus Minecraft protocol sniffing with real player IPs (PROXY v1).</p>
+          </article>
+
+          <article class="card reveal" data-cat="networking">
+            <div class="icon emerald">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a4 4 0 014 4v2h2a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8a2 2 0 012-2h2V6a4 4 0 014-4z"/><path d="M9 14h6"/></svg>
+            </div>
+            <div class="card-meta">
+              <h3>Share &amp; Connect (LAN Exit)</h3>
+              <span class="card-tag">Networking</span>
+            </div>
+            <p>Run <code>gotunnel share</code> on a remote host and <code>gotunnel connect</code> on your laptop for an instant auto-detect SOCKS5 + HTTP proxy with optional <code>--allow</code> CIDR rules.</p>
           </article>
 
           <article class="card reveal" data-cat="security">
@@ -1051,6 +1072,15 @@
             </div>
             <p>Pre-compiled binaries for macOS, Linux, and Windows served directly from your Web UI, with jittered exponential backoff and one-command updates.</p>
           </article>
+          <details class="faq-item">
+            <summary>
+              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -1109,6 +1139,15 @@
               </div>
             </div>
           </div>
+          <details class="faq-item">
+            <summary>
+              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -1159,12 +1198,31 @@
                 <td><span class="muted-note">&mdash; Random TCP ports</span></td>
               </tr>
               <tr>
+                <th scope="row">Local TCP port forwarding (RDP / DB)</th>
+                <td class="us-col"><span class="yes">&#10003;</span> <code>gotunnel forward</code> on :443</td>
+                <td><span class="muted-note">&mdash; Extra ports or paid TCP</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Private LAN &amp; exit node sharing</th>
+                <td class="us-col"><span class="yes">&#10003;</span> <code>share</code> / <code>connect</code> (SOCKS5+HTTP)</td>
+                <td><span class="no">&#10007;</span> <span class="muted-note">Requires separate VPN</span></td>
+              </tr>
+              <tr>
                 <th scope="row">Open source &amp; pricing</th>
                 <td class="us-col"><span class="yes">Free forever</span></td>
                 <td><span class="muted-note">$$ per seat / tunnel</span></td>
               </tr>
             </tbody>
           </table>
+          <details class="faq-item">
+            <summary>
+              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -1218,6 +1276,15 @@
               Players connect directly to <code>mc.yourdomain.com:443</code> from vanilla Java Edition. The Edge Proxy sniffs the initial Handshake packet (<code>0x00</code>), routes it over your Yamux tunnel, and in <code>minecraft-proxy</code> mode prepends a <code>PROXY TCP4</code> header for PaperMC/BungeeCord.
             </div>
           </details>
+          <details class="faq-item">
+            <summary>
+              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -1233,6 +1300,15 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
           </a>
           <a href="/docs" class="btn btn-secondary">Read the Docs</a>
+          <details class="faq-item">
+            <summary>
+              <span>How do <code>gotunnel forward</code> and <code>share / connect</code> differ?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              Use <code>gotunnel forward rdp.domain.com 3389</code> to bind a single remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) onto a local port via HTTPS 443. Use <code>gotunnel share kantor</code> + <code>gotunnel connect kantor</code> when you want a full SOCKS5/HTTP proxy to reach any IP on the target LAN or browse through its internet connection (optionally restricted with <code>--allow</code> CIDR).
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -1475,29 +1551,55 @@
           ]
         },
         tcp: {
-          badge: 'mode: tcp',
-          btnLabel: 'Open TCP Stream',
+          badge: 'gotunnel forward',
+          btnLabel: 'Open Forwarded Stream',
           nodes: [
-            ['SSH / DB Client', 'TCP :443', 'ssh.example.com'],
-            ['Edge Proxy', 'L4 / Upgrade', 'TLS -> Gateway :8443'],
-            ['Tunnel Server', 'Yamux Stream', 'Bi-directional raw relay'],
-            ['Local Daemon', ':22 / :5432', 'tcp://localhost:22']
+            ['Local RDP / DB', 'localhost:3389', 'gotunnel forward'],
+            ['Edge Proxy', 'HTTPS :443', 'TLS -> Gateway :8443'],
+            ['Tunnel Server', 'Yamux Stream', 'Bi-directional TCP relay'],
+            ['Remote Service', ':3389 / :5432', 'tcp://localhost:3389']
           ],
           cli:
-            '<span class="cli-cmd">$</span> gotunnel run homelab-ssh\n' +
-            '<span class="cli-dim">connecting to tunnel.example.com:443 (TLS 1.3)...</span>\n' +
-            '<span class="cli-ok">&#10003; yamux session established</span> <span class="cli-dim">(raw tcp relay)</span>\n' +
-            '<span class="cli-ok">&#10003; zero-copy stream ready</span>\n\n' +
-            '<span class="cli-url">ssh.example.com:443</span> <span class="cli-dim">-&gt; tcp://localhost:22</span>',
+            '<span class="cli-cmd">$</span> gotunnel forward rdp.example.com 3389\n' +
+            '<span class="cli-dim">listening on localhost:3389 -> rdp.example.com (via :443)</span>\n' +
+            '<span class="cli-ok">&#10003; encrypted TLS 1.3 tunnel ready</span> <span class="cli-dim">(no port 3389 exposed)</span>\n' +
+            '<span class="cli-ok">&#10003; works for RDP, PostgreSQL, MySQL, Redis, VNC</span>\n\n' +
+            '<span class="cli-url">localhost:3389</span> <span class="cli-dim">-&gt; rdp.example.com (remote :3389)</span>',
           seedEvents: [
-            { method: 'TCP', path: 'SSH-2.0-OpenSSH_9.6 stream', status: 'OPEN', ms: '9ms' },
-            { method: 'TCP', path: 'pg_wire localhost:5432', status: 'ACTIVE', ms: '5ms' },
-            { method: 'TCP', path: 'Keepalive Yamux frame', status: 'OK', ms: '3ms' }
+            { method: 'FWD', path: 'RDP client -> localhost:3389', status: '101 TCP', ms: '9ms' },
+            { method: 'FWD', path: 'PostgreSQL -> localhost:5432', status: 'ACTIVE', ms: '5ms' },
+            { method: 'FWD', path: 'Redis -> localhost:6379', status: 'OPEN', ms: '4ms' }
           ],
           sampleEvents: [
-            { method: 'TCP', path: 'New SSH session (203.0.113.9)', status: '101 TCP', ms: '11ms' },
-            { method: 'TCP', path: 'PostgreSQL query stream', status: 'ACTIVE', ms: '6ms' },
-            { method: 'TCP', path: 'Redis tunnel stream :6379', status: 'OPEN', ms: '4ms' }
+            { method: 'FWD', path: 'New RDP session (localhost:3389)', status: '101 TCP', ms: '11ms' },
+            { method: 'FWD', path: 'MySQL query stream (:3306)', status: 'ACTIVE', ms: '6ms' },
+            { method: 'FWD', path: 'VNC desktop stream (:5900)', status: 'OPEN', ms: '8ms' }
+          ]
+        },
+        share: {
+          badge: 'share & connect',
+          btnLabel: 'Route LAN / Exit Request',
+          nodes: [
+            ['Client Laptop', 'SOCKS5 / HTTP', '127.0.0.1:1080'],
+            ['Tunnel Server', 'Share Bridge', 'RBAC Owner / Admin'],
+            ['Share Agent', 'gotunnel share', 'DNS + --allow CIDR check'],
+            ['Target LAN / Web', '192.168.1.x', 'Local IP & Internet Exit']
+          ],
+          cli:
+            '<span class="cli-cmd">$</span> gotunnel share --allow 192.168.1.0/24 kantor\n' +
+            '<span class="cli-ok">&#10003; share registered</span> <span class="cli-dim">(share://kantor, CIDR guarded)</span>\n\n' +
+            '<span class="cli-cmd">$</span> gotunnel connect kantor --listen 127.0.0.1:1080\n' +
+            '<span class="cli-ok">&#10003; auto-detect SOCKS5 + HTTP proxy ready</span>\n' +
+            '<span class="cli-url">127.0.0.1:1080</span> <span class="cli-dim">-&gt; kantor LAN &amp; internet</span>',
+          seedEvents: [
+            { method: 'SOCKS5', path: '192.168.1.1:80 (Office Router)', status: 'DIAL OK', ms: '13ms' },
+            { method: 'HTTP', path: 'CONNECT ifconfig.me:443', status: '200 OK', ms: '22ms' },
+            { method: 'SOCKS5', path: '192.168.1.20:5432 (Internal DB)', status: 'DIAL OK', ms: '9ms' }
+          ],
+          sampleEvents: [
+            { method: 'SOCKS5', path: '192.168.1.10:8080 (NAS UI)', status: 'DIAL OK', ms: '12ms' },
+            { method: 'HTTP', path: 'CONNECT internal.corp:443', status: '200 OK', ms: '17ms' },
+            { method: 'CIDR', path: '8.8.8.8:53 (outside --allow)', status: 'BLOCKED', ms: '1ms' }
           ]
         }
       };

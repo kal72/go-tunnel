@@ -39,6 +39,36 @@ func TestAuthHandler_LoginPage(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), "Real-time Web UI")
 }
 
+func TestAuthHandler_LandingPage(t *testing.T) {
+	t.Run("unauthenticated renders landing page", func(t *testing.T) {
+		mockUC := new(mockUser.MockAuthUsecase)
+		h := handler.NewAuth(webassets.EmbeddedFS, mockUC)
+
+		req := httptest.NewRequest(http.MethodGet, "/", http.NoBody)
+		rec := httptest.NewRecorder()
+		h.LandingPage(rec, req)
+
+		assert.Equal(t, http.StatusOK, rec.Code)
+		assert.Contains(t, rec.Header().Get("Content-Type"), "text/html")
+		assert.Contains(t, rec.Body.String(), "GoTunnel")
+	})
+
+	t.Run("authenticated redirects to dashboard", func(t *testing.T) {
+		mockUC := new(mockUser.MockAuthUsecase)
+		mockUC.On("VerifyToken", mock.Anything, "valid-tok").Return(&domainUser.User{Username: "alice"}, nil)
+		h := handler.NewAuth(webassets.EmbeddedFS, mockUC)
+
+		req := httptest.NewRequest(http.MethodGet, "/", http.NoBody)
+		req.AddCookie(&http.Cookie{Name: "tunnel_token", Value: "valid-tok"})
+		rec := httptest.NewRecorder()
+		h.LandingPage(rec, req)
+
+		assert.Equal(t, http.StatusFound, rec.Code)
+		assert.Equal(t, "/dashboard", rec.Header().Get("Location"))
+		mockUC.AssertExpectations(t)
+	})
+}
+
 func TestAuthHandler_Login(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -84,7 +114,7 @@ func TestAuthHandler_Login(t *testing.T) {
 			if tt.checkBody {
 				assert.Contains(t, rec.Body.String(), "Invalid username or password")
 			} else {
-				assert.Equal(t, "/", rec.Header().Get("Location"))
+				assert.Equal(t, "/dashboard", rec.Header().Get("Location"))
 				cookies := rec.Result().Cookies()
 				var found bool
 				for _, c := range cookies {

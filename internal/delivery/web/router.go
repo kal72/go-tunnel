@@ -40,7 +40,8 @@ func SetupRouter(
 		r.Use(webMiddleware.CORS(corsAllowedOrigins))
 		r.Use(webMiddleware.SecurityHeaders())
 
-		// Auth routes
+		// Public & Auth routes
+		r.Get("/", authH.LandingPage)
 		r.Get("/login", authH.LoginPage)
 		r.Post("/login", authH.Login)
 		r.Get("/logout", authH.Logout)
@@ -52,7 +53,7 @@ func SetupRouter(
 			r.Use(webMiddleware.CSRF())
 
 			// Pages
-			r.Get("/", h.Index)
+			r.Get("/dashboard", h.Index)
 			r.Get("/configs", h.Configs)
 			r.Get("/domains", h.Domains)
 			r.Get("/ratelimit", h.RateLimitPage)
