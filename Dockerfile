@@ -1,5 +1,5 @@
 # ---------- Build stage ----------
-FROM golang:1.26-alpine AS builder
+FROM golang:1.27-alpine AS builder
 WORKDIR /app
 
 # Copy module metadata untuk caching layer
