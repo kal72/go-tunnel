@@ -1,585 +1,969 @@
 {{define "content"}}
-<div class="h-full bg-[#1e293b] selection:bg-blue-500/30 overflow-y-auto relative font-sans">
-  <!-- Soft background glows -->
-  <div class="fixed top-[-5%] left-[-5%] w-[40%] h-[40%] bg-blue-500/10 blur-[100px] rounded-full pointer-events-none">
-  </div>
-  <div
-    class="fixed bottom-[-5%] right-[-5%] w-[40%] h-[40%] bg-indigo-500/10 blur-[100px] rounded-full pointer-events-none">
-  </div>
+<style>
+  /* Exact Light-Theme Design Tokens mirrored from web/static/index.html */
+  .docs-root {
+    --bg-page: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f1f5f9;
+    --bg-muted: #e2e8f0;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
 
-  <!-- Main Container Wrapper to handle padding -->
-  <div class="flex justify-center py-8 md:py-12">
-    <div class="max-w-6xl w-full mx-4 flex flex-col md:flex-row gap-6 z-10 relative items-stretch">
+    --text-hi: #0f172a;
+    --text-md: #475569;
+    --text-lo: #64748b;
 
-      <!-- Sidebar Navigation -->
-      <aside class="w-full md:w-64 shrink-0">
-        <div
-          class="bg-slate-900/60 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/5 p-6 sticky top-8 z-20">
-          <div class="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
-            <div
-              class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-600/20 shrink-0">
-              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-              </svg>
-            </div>
-            <h2 class="text-sm font-bold text-white tracking-tight uppercase">Table of Contents</h2>
-          </div>
+    --blue: #2563eb;
+    --blue-hover: #1d4ed8;
+    --blue-soft: #eff6ff;
+    --blue-border: #bfdbfe;
 
-          <nav class="space-y-1.5">
-            <a href="#section-1"
-              class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
-              <span
-                class="w-6 h-6 rounded-md bg-blue-500/10 text-blue-400 flex items-center justify-center text-[10px] font-bold border border-blue-500/20">1</span>
-              Web UI Preparation
-            </a>
-            <a href="#section-2"
-              class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
-              <span
-                class="w-6 h-6 rounded-md bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-[10px] font-bold border border-indigo-500/20">2</span>
-              Client Login
-            </a>
-            <a href="#section-3"
-              class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
-              <span
-                class="w-6 h-6 rounded-md bg-amber-500/10 text-amber-400 flex items-center justify-center text-[10px] font-bold border border-amber-500/20">3</span>
-              Access Token Authentication
-            </a>
-            <a href="#section-4"
-              class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
-              <span
-                class="w-6 h-6 rounded-md bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-[10px] font-bold border border-emerald-500/20">4</span>
-              Run Tunnel
-            </a>
-            <a href="#section-5"
-              class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
-              <span
-                class="w-6 h-6 rounded-md bg-purple-500/10 text-purple-400 flex items-center justify-center text-[10px] font-bold border border-purple-500/20">5</span>
-              Custom Domain
-            </a>
-            <a href="#section-6"
-              class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
-              <span
-                class="w-6 h-6 rounded-md bg-amber-500/10 text-amber-400 flex items-center justify-center text-[10px] font-bold border border-amber-500/20">6</span>
-              CLI Commands
-            </a>
-            <a href="#section-7"
-              class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
-              <span
-                class="w-6 h-6 rounded-md bg-rose-500/10 text-rose-400 flex items-center justify-center text-[10px] font-bold border border-rose-500/20">7</span>
-              Troubleshooting & FAQ
-            </a>
-          </nav>
+    --indigo: #4f46e5;
+    --indigo-soft: #eef2ff;
+    --indigo-border: #c7d2fe;
 
-          <div class="mt-8 pt-4 border-t border-white/5">
-            <a href="/"
-              class="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-white/5 hover:bg-white/10 border border-white/5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all shadow-sm hover:shadow">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-              </svg>
-              Home
-            </a>
-          </div>
+    --cyan: #0891b2;
+    --cyan-soft: #ecfeff;
+    --cyan-border: #a5f3fc;
+
+    --emerald: #059669;
+    --emerald-soft: #ecfdf5;
+    --emerald-border: #a7f3d0;
+
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --amber-border: #fde68a;
+
+    --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-sm: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 12px 28px -6px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    color-scheme: light;
+    position: relative;
+    background: var(--bg-page);
+    color: var(--text-md);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .docs-root ::selection {
+    background: rgba(37, 99, 235, 0.16);
+    color: var(--text-hi);
+  }
+
+  /* Ambient Light Background matching landing page */
+  .docs-bg-mesh {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 65% 45% at 15% -5%, rgba(37, 99, 235, 0.09), transparent 60%),
+      radial-gradient(ellipse 55% 40% at 88% 8%, rgba(79, 70, 229, 0.08), transparent 55%),
+      radial-gradient(ellipse 50% 45% at 50% 95%, rgba(8, 145, 178, 0.06), transparent 60%);
+  }
+
+  .docs-grid-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+    background-size: 26px 26px;
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.25) 55%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.25) 55%, transparent 100%);
+  }
+
+  /* Navbar matching landing page .nav.scrolled */
+  .docs-header {
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .docs-brand-badge {
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 0.6rem;
+    background: linear-gradient(135deg, var(--blue), var(--indigo));
+    box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.45);
+  }
+
+  .docs-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.95rem;
+    border-radius: 0.6rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    background: var(--blue);
+    color: #ffffff;
+    border: 1px solid transparent;
+    box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    transition: background 0.18s, box-shadow 0.18s, transform 0.12s;
+  }
+  .docs-btn-primary:hover {
+    background: var(--blue-hover);
+    box-shadow: 0 12px 24px -6px rgba(37, 99, 235, 0.52);
+  }
+  .docs-btn-primary:active { transform: translateY(1px); }
+
+  .docs-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.95rem;
+    border-radius: 0.6rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    background: var(--bg-surface);
+    color: var(--text-hi);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-xs);
+    transition: background 0.18s, border-color 0.18s, transform 0.12s;
+  }
+  .docs-btn-secondary:hover {
+    background: var(--bg-subtle);
+    border-color: #94a3b8;
+  }
+  .docs-btn-secondary:active { transform: translateY(1px); }
+
+  .docs-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.32rem 0.8rem;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    border: 1px solid var(--blue-border);
+    color: var(--blue);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-xs);
+  }
+
+  .docs-grad {
+    background: linear-gradient(95deg, var(--blue) 0%, var(--indigo) 52%, var(--cyan) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .docs-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue);
+  }
+
+  /* Sidebar Navigation */
+  .docs-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.55rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text-md);
+    border-left: 2px solid transparent;
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
+  }
+  .docs-nav-link:hover {
+    color: var(--text-hi);
+    background: var(--bg-subtle);
+  }
+  .docs-nav-link.active {
+    color: var(--blue);
+    background: var(--blue-soft);
+    border-left-color: var(--blue);
+    font-weight: 600;
+  }
+
+  /* Main Article Surface */
+  .docs-article {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Quick Jump Cards */
+  .docs-jump-card {
+    display: block;
+    padding: 0.9rem 1rem;
+    border-radius: 0.75rem;
+    background: var(--bg-page);
+    border: 1px solid var(--border);
+    transition: border-color 0.18s, background 0.18s, box-shadow 0.18s, transform 0.18s;
+  }
+  .docs-jump-card:hover {
+    background: var(--bg-surface);
+    border-color: var(--blue-border);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-1px);
+  }
+
+  /* Light-Theme Code Blocks matching landing page .install-widget */
+  .docs-code {
+    background: var(--bg-surface);
+    color: var(--text-hi);
+    border: 1px solid var(--border);
+    border-radius: 0.85rem;
+    box-shadow: var(--shadow-xs);
+    overflow: hidden;
+  }
+  .docs-code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.9rem;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-lo);
+    font-family: var(--mono);
+  }
+  .docs-code pre {
+    margin: 0;
+    padding: 0.95rem 1rem;
+    background: var(--bg-surface);
+    color: var(--text-hi);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.65;
+    overflow-x: auto;
+  }
+  .docs-prompt {
+    color: var(--blue);
+    font-weight: 700;
+    user-select: none;
+  }
+  .docs-comment {
+    color: var(--text-lo);
+  }
+  .docs-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-family: var(--sans);
+    color: var(--text-hi);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .docs-copy-btn:hover {
+    background: var(--bg-muted);
+  }
+  .docs-copy-btn.copied {
+    background: var(--emerald-soft);
+    border-color: var(--emerald-border);
+    color: var(--emerald);
+  }
+
+  .docs-inline-code {
+    font-family: var(--mono);
+    font-size: 0.82em;
+    padding: 0.12rem 0.4rem;
+    border-radius: 0.35rem;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-hi);
+  }
+
+  /* Unified Callouts */
+  .docs-callout {
+    padding: 0.95rem 1.1rem;
+    border-radius: 0.75rem;
+    font-size: 0.84rem;
+    line-height: 1.6;
+    border: 1px solid var(--blue-border);
+    border-left: 3px solid var(--blue);
+    background: var(--blue-soft);
+    color: var(--text-md);
+  }
+  .docs-callout strong { color: var(--text-hi); }
+
+  .docs-callout-warn {
+    border-color: var(--amber-border);
+    border-left-color: var(--amber);
+    background: var(--amber-soft);
+    color: #78350f;
+  }
+  .docs-callout-warn strong { color: #78350f; }
+
+  .docs-callout-success {
+    border-color: var(--emerald-border);
+    border-left-color: var(--emerald);
+    background: var(--emerald-soft);
+    color: #065f46;
+  }
+  .docs-callout-success strong { color: #064e3b; }
+
+  /* Protocol Cards & Badges */
+  .docs-proto-card {
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: var(--bg-page);
+    border: 1px solid var(--border);
+  }
+  .docs-badge-blue {
+    background: var(--blue-soft);
+    color: var(--blue);
+    border: 1px solid var(--blue-border);
+  }
+  .docs-badge-indigo {
+    background: var(--indigo-soft);
+    color: var(--indigo);
+    border: 1px solid var(--indigo-border);
+  }
+  .docs-badge-cyan {
+    background: var(--cyan-soft);
+    color: var(--cyan);
+    border: 1px solid var(--cyan-border);
+  }
+  .docs-badge-emerald {
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    border: 1px solid var(--emerald-border);
+  }
+
+  /* FAQ Accordion */
+  .docs-faq {
+    border-radius: 0.75rem;
+    border: 1px solid var(--border);
+    background: var(--bg-page);
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .docs-faq[open] {
+    background: var(--bg-surface);
+    border-color: var(--blue-border);
+    box-shadow: var(--shadow-xs);
+  }
+  .docs-faq summary { list-style: none; cursor: pointer; }
+  .docs-faq summary::-webkit-details-marker { display: none; }
+  .docs-faq[open] .docs-chevron { transform: rotate(180deg); color: var(--blue); }
+
+  /* Search Input */
+  .docs-search {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-hi);
+  }
+  .docs-search::placeholder { color: var(--text-lo); }
+  .docs-search:focus {
+    background: var(--bg-surface);
+    border-color: var(--blue);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  }
+</style>
+
+<div class="docs-root h-full overflow-y-auto scroll-smooth" id="docs-scroll-root"
+  x-data="docsPage()" x-init="init()">
+  <div class="docs-bg-mesh" aria-hidden="true"></div>
+  <div class="docs-grid-bg" aria-hidden="true"></div>
+
+  <!-- ================= Sticky Top Navbar ================= -->
+  <header class="docs-header sticky top-0 z-40">
+    <div class="max-w-[84rem] mx-auto px-4 sm:px-6 h-[4.25rem] flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Mobile sidebar toggle -->
+        <button type="button" @click="mobileNav = !mobileNav"
+          class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-white text-slate-900 hover:bg-slate-100"
+          aria-label="Toggle documentation navigation">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <a href="/" class="inline-flex items-center gap-2.5 text-[#0f172a] font-extrabold text-[1.1rem] tracking-tight shrink-0">
+          <span class="docs-brand-badge flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </span>
+          <span>GoTunnel</span>
+        </a>
+        <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider docs-badge-blue">
+          Docs
+        </span>
+      </div>
+
+      <!-- Quick Search -->
+      <div class="flex-1 max-w-md hidden md:block">
+        <div class="relative">
+          <svg class="w-4 h-4 text-[#64748b] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input type="search" x-model="query" x-ref="searchInput" placeholder="Search documentation... (press /)"
+            class="docs-search w-full pl-9 pr-10 py-1.5 text-sm rounded-lg transition" />
+          <kbd x-show="!query" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[#64748b] bg-white border border-[#e2e8f0] rounded">/</kbd>
         </div>
-      </aside>
+      </div>
 
-      <!-- Content -->
-      <main
-        class="flex-1 h-fit bg-slate-900/60 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/5 p-8 md:p-12 relative overflow-hidden">
-        <!-- Subtle Grid -->
-        <div class="absolute inset-0 opacity-[0.03] pointer-events-none"
-          style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 24px 24px;"></div>
-
-        <div class="relative z-10">
-          <div class="mb-10 pb-6 border-b border-white/5">
-            <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight mb-4">Go-Tunnel User Guide</h1>
-            <p class="text-sm md:text-base leading-relaxed text-slate-400">This documentation outlines the steps
-              required
-              to connect your local services to the internet using <strong
-                class="text-white font-medium">go-tunnel</strong>, covering server-side setup in the Web UI through
-              running the client CLI.</p>
-          </div>
-
-          <div class="space-y-16">
-            <!-- Section 1 -->
-            <section id="section-1" class="scroll-mt-12">
-              <h3 class="text-lg md:text-xl font-bold text-white mb-5 flex items-center gap-3">
-                <span
-                  class="w-7 h-7 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center text-xs font-black shadow-inner border border-blue-500/20 shrink-0">1</span>
-                Web UI Preparation (Server Side)
-              </h3>
-              <p class="text-sm text-slate-400 mb-5">Before connecting your client CLI, you must set up your access and
-                register your configurations on the server via the Web UI.</p>
-              <ul class="space-y-4 text-sm text-slate-400 ml-1">
-                <li class="flex gap-3 items-start">
-                  <svg class="w-5 h-5 text-blue-500 shrink-0 mt-0.5" fill="none" stroke="currentColor"
-                    viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span><strong class="text-slate-200">Register Subdomain</strong>: Use the <em>Manage
-                      Domains</em> section to manually register a subdomain, or let the system auto-generate one for
-                    you.</span>
-                </li>
-                <li class="flex gap-3 items-start">
-                  <svg class="w-5 h-5 text-blue-500 shrink-0 mt-0.5" fill="none" stroke="currentColor"
-                    viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span><strong class="text-slate-200">Create Configuration</strong>: Open <em>Manage Configs</em> and
-                    create a new configuration. Specify a <strong>Config Name</strong>, assign a Hostname (from Manage
-                    Domains), and define your Local Target (e.g., <code>127.0.0.1:8080</code>).</span>
-                </li>
-              </ul>
-              <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="p-4 rounded-xl bg-white/5 border border-white/5 hover:border-blue-500/20 transition-colors">
-                  <h4 class="text-[10px] font-bold text-blue-400 uppercase mb-2 flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                    Mode: http
-                  </h4>
-                  <p class="text-[11px] text-slate-400 leading-relaxed text-justify">Used for standard web applications.
-                    The gateway terminates SSL/TLS and forwards plain HTTP traffic to your local target.</p>
-                </div>
-                <div
-                  class="p-4 rounded-xl bg-white/5 border border-white/5 hover:border-indigo-500/20 transition-colors">
-                  <h4 class="text-[10px] font-bold text-indigo-400 uppercase mb-2 flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-                    Mode: https
-                  </h4>
-                  <p class="text-[11px] text-slate-400 leading-relaxed text-justify">Use when your local target manages
-                    its own SSL certificates. The gateway directly forwards encrypted HTTPS traffic to your target.
-                  </p>
-                </div>
-                <div
-                  class="p-4 rounded-xl bg-white/5 border border-white/5 hover:border-emerald-500/20 transition-colors">
-                  <h4 class="text-[10px] font-bold text-emerald-400 uppercase mb-2 flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    Mode: tcp
-                  </h4>
-                  <p class="text-[11px] text-slate-400 leading-relaxed text-justify">For non-HTTP services such as SSH
-                    (port 22) or databases. Forwards raw TCP data streams without protocol modification.</p>
-                </div>
-              </div>
-              <div
-                class="mt-4 bg-emerald-900/10 border border-emerald-500/20 p-4 rounded-xl flex gap-3 items-start text-xs text-emerald-300">
-                <svg class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor"
-                  viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <div>
-                  <strong class="font-bold text-emerald-200">TCP Connection Example:</strong> If you expose local SSH
-                  (port 22), the server assigns a public port (e.g., <code
-                    class="bg-emerald-950 px-1 py-0.5 rounded border border-emerald-500/30 text-white font-mono">{{.GatewayDomain}}:31234</code>).
-                  Connect remotely using terminal: <code
-                    class="bg-emerald-950 px-1.5 py-0.5 rounded border border-emerald-500/30 text-white font-mono ml-1">ssh user@{{.GatewayDomain}} -p 31234</code>.
-                </div>
-              </div>
-            </section>
-
-            <!-- Section 2 -->
-            <section id="section-2" class="scroll-mt-12">
-              <h3 class="text-lg md:text-xl font-bold text-white mb-5 flex items-center gap-3">
-                <span
-                  class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs font-black shadow-inner border border-indigo-500/20 shrink-0">2</span>
-                Authentication (Client Login)
-              </h3>
-              <p class="text-sm text-slate-400 mb-5">Since configurations are now centrally managed on the server, you
-                only
-                need to authenticate once using the CLI client from your terminal.</p>
-              <div
-                class="bg-[#0f172a] border border-indigo-500/20 rounded-xl p-4 md:p-5 font-mono text-[11px] md:text-xs overflow-x-auto text-indigo-400 shadow-inner mb-5 flex items-center gap-3">
-                <span class="text-slate-600 select-none">$</span>
-                <code>gotunnel login</code>
-              </div>
-              <p class="text-sm text-slate-400 bg-white/5 border border-white/5 p-4 rounded-xl leading-relaxed">
-                You will be prompted to enter your portal <strong>Username</strong> and <strong>Password</strong>. Upon
-                success, an authentication token is securely saved on your local machine.
-              </p>
-            </section>
-
-            <!-- Section 3 -->
-            <section id="section-3" class="scroll-mt-12">
-              <h3 class="text-lg md:text-xl font-bold text-white mb-5 flex items-center gap-3">
-                <span
-                  class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs font-black shadow-inner border border-amber-500/20 shrink-0">3</span>
-                Access Token Authentication
-              </h3>
-              <p class="text-sm text-slate-400 mb-5">Access Tokens (prefixed with <code
-                  class="bg-white/5 border border-white/10 px-1 rounded text-amber-300 font-mono">gtk_</code>) provide
-                a way to authenticate the CLI client without interactive login. They are ideal for headless servers,
-                CI/CD pipelines, and automated deployments where you cannot run <code
-                  class="bg-white/5 border border-white/10 px-1 rounded text-amber-300">gotunnel login</code>
-                interactively.</p>
-
-              <div class="space-y-8">
-                <!-- Creating an Access Token -->
-                <div>
-                  <div class="flex items-center gap-3 mb-4">
-                    <div
-                      class="w-6 h-6 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center text-[10px] font-bold">
-                      1</div>
-                    <h4 class="text-sm font-bold text-white">Creating an Access Token</h4>
-                  </div>
-                  <ul class="ml-9 space-y-2 text-xs text-slate-400 list-disc">
-                    <li>Navigate to <strong class="text-white">Access Tokens</strong> from the Web UI sidebar.</li>
-                    <li>Click <strong class="text-emerald-400">Create New Key</strong>.</li>
-                    <li>Enter a descriptive <strong class="text-white">Name</strong> and optionally set an <strong
-                        class="text-white">Expiration Date</strong>.</li>
-                    <li>Click <strong class="text-emerald-400">Generate</strong>. Your new key (starting with <code
-                        class="text-amber-300 font-mono">gtk_</code>) will be displayed.</li>
-                  </ul>
-                </div>
-
-                <!-- Using the Access Token -->
-                <div>
-                  <div class="flex items-center gap-3 mb-4">
-                    <div
-                      class="w-6 h-6 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center text-[10px] font-bold">
-                      2</div>
-                    <h4 class="text-sm font-bold text-white">Using the Access Token</h4>
-                  </div>
-                  <p class="text-xs text-slate-400 mb-4 ml-9">Pass the key directly via the <code
-                      class="text-amber-300 font-mono">--token</code> flag:</p>
-                  <div
-                    class="ml-9 bg-[#0f172a] border border-amber-500/20 rounded-xl p-4 md:p-5 font-mono text-[11px] md:text-xs overflow-x-auto text-amber-400 shadow-inner mb-4 flex items-center gap-3">
-                    <span class="text-slate-600 select-none">$</span>
-                    <code>gotunnel run --token gtk_your_key_here my-config</code>
-                  </div>
-                  <p class="text-xs text-slate-400 mb-4 ml-9">Or set it as an environment variable:</p>
-                  <div
-                    class="ml-9 bg-[#0f172a] border border-amber-500/20 rounded-xl p-4 md:p-5 font-mono text-[11px] md:text-xs overflow-x-auto text-amber-400 shadow-inner mb-4 space-y-1">
-                    <div class="flex items-center gap-3">
-                      <span class="text-slate-600 select-none">$</span>
-                      <code>export GOTUNNEL_TOKEN=gtk_your_key_here</code>
-                    </div>
-                    <div class="flex items-center gap-3">
-                      <span class="text-slate-600 select-none">$</span>
-                      <code>gotunnel run my-config</code>
-                    </div>
-                  </div>
-                  <p class="text-xs text-slate-400 ml-9 bg-white/5 border border-white/5 p-4 rounded-xl leading-relaxed">
-                    <strong class="text-slate-200">Priority order:</strong> <code
-                      class="text-amber-300 font-mono">--token</code> flag > <code
-                      class="text-amber-300 font-mono">GOTUNNEL_TOKEN</code> environment variable > stored login
-                    credentials from <code class="text-amber-300 font-mono">gotunnel login</code>.
-                  </p>
-                </div>
-
-                <!-- Revoking Keys -->
-                <div>
-                  <div class="flex items-center gap-3 mb-4">
-                    <div
-                      class="w-6 h-6 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center text-[10px] font-bold">
-                      3</div>
-                    <h4 class="text-sm font-bold text-white">Revoking Access Tokens</h4>
-                  </div>
-                  <p class="text-xs text-slate-400 ml-9">To revoke a key, go to <strong class="text-white">Access
-                      Tokens</strong> in the Web UI and click the <strong class="text-rose-400">Revoke</strong> button
-                    next to the key you want to disable. Revoked keys are immediately rejected on the next connection
-                    attempt.</p>
-                </div>
-              </div>
-
-              <div
-                class="mt-8 bg-amber-900/20 border border-amber-500/20 p-5 rounded-xl flex gap-4 items-start shadow-inner">
-                <svg class="w-6 h-6 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor"
-                  viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-                <div class="space-y-2">
-                  <p class="text-sm text-amber-200 font-bold">Important: Copy Your Key Immediately</p>
-                  <p class="text-xs text-amber-200/80 leading-relaxed text-justify">The access token plaintext is shown
-                    <strong>only once</strong> at creation time. It is stored as a SHA-256 hash and cannot be retrieved
-                    later. If you lose the key, you must revoke it and create a new one.</p>
-                </div>
-              </div>
-            </section>
-
-            <!-- Section 4 -->
-            <section id="section-4" class="scroll-mt-12">
-              <h3 class="text-lg md:text-xl font-bold text-white mb-5 flex items-center gap-3">
-                <span
-                  class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-black shadow-inner border border-emerald-500/20 shrink-0">4</span>
-                Running the Tunnel
-              </h3>
-              <p class="text-sm text-slate-400 mb-5">To view the list of configurations you created on the server, use
-                the
-                command <code
-                  class="bg-white/5 border border-white/10 px-1 rounded text-emerald-300">gotunnel list</code>. To
-                start exposing your local service, execute the configuration name:</p>
-              <div
-                class="bg-[#0f172a] border border-emerald-500/20 rounded-xl p-4 md:p-5 font-mono text-[11px] md:text-xs overflow-x-auto text-emerald-400 shadow-inner mb-5 flex items-center gap-3">
-                <span class="text-slate-600 select-none">$</span>
-                <code>gotunnel run &lt;config_name&gt;</code>
-              </div>
-              <p class="text-sm text-slate-400 bg-white/5 border border-white/5 p-4 rounded-xl leading-relaxed">
-                The client will download the port mappings from the server and automatically establish a secure tunnel
-                connection. Once running, your local service is instantly accessible to the public!
-              </p>
-            </section>
-
-            <!-- Section 5 -->
-            <section id="section-5" class="scroll-mt-12">
-              <h3 class="text-lg md:text-xl font-bold text-white mb-5 flex items-center gap-3">
-                <span
-                  class="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center text-xs font-black shadow-inner border border-purple-500/20 shrink-0">5</span>
-                Custom Domain Configuration
-              </h3>
-              <p class="text-sm text-slate-400 mb-6">If you prefer to use your own custom top-level domain name (for
-                example,
-                <code
-                  class="bg-white/5 border border-white/10 px-1.5 py-0.5 rounded text-[11px] font-mono text-purple-300">yourcompany.com</code>)
-                instead of a subdomain, follow these steps:
-              </p>
-
-              <div class="space-y-8">
-                <!-- Step 1 -->
-                <div>
-                  <div class="flex items-center gap-3 mb-4">
-                    <div
-                      class="w-6 h-6 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 flex items-center justify-center text-[10px] font-bold">
-                      1</div>
-                    <h4 class="text-sm font-bold text-white">DNS Configuration (CNAME)</h4>
-                  </div>
-                  <p class="text-xs text-slate-400 mb-4 ml-9 text-justify">Open your domain registrar or DNS management
-                    dashboard (such as Cloudflare, Namecheap, or GoDaddy) and add a CNAME record pointing your root
-                    domain directly to this tunnel server gateway.</p>
-
-                  <div class="ml-9 overflow-hidden rounded-xl border border-white/5 bg-[#0f172a]/50">
-                    <table class="w-full text-left border-collapse text-[11px]">
-                      <thead>
-                        <tr class="bg-white/5 text-slate-300 border-b border-white/5">
-                          <th class="px-4 py-2.5 font-bold">Type</th>
-                          <th class="px-4 py-2.5 font-bold">Name / Host</th>
-                          <th class="px-4 py-2.5 font-bold">Target / Value</th>
-                          <th class="px-4 py-2.5 font-bold">Proxy Status</th>
-                          <th class="px-4 py-2.5 font-bold">TTL</th>
-                        </tr>
-                      </thead>
-                      <tbody class="text-slate-400">
-                        <tr>
-                          <td class="px-4 py-3 text-blue-400 font-bold">CNAME</td>
-                          <td class="px-4 py-3 text-white font-mono">@ <span
-                              class="text-[10px] text-slate-500 font-sans">(or yourcompany.com)</span></td>
-                          <td class="px-4 py-3 text-emerald-400 font-mono">{{.GatewayDomain}}</td>
-                          <td class="px-4 py-3 text-amber-300"><span
-                              class="inline-flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded text-[10px]">DNS
-                              Only (No Proxy)</span></td>
-                          <td class="px-4 py-3">Auto / 3600</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                  <div
-                    class="ml-9 mt-3 p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-200 flex gap-3 items-start">
-                    <svg class="w-4 h-4 text-blue-400 shrink-0 mt-0.5" fill="none" stroke="currentColor"
-                      viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <div class="leading-relaxed">
-                      <strong class="text-white">Example Domain Configuration:</strong> If you own <code
-                        class="text-blue-300 font-mono">yourcompany.com</code>, enter <code
-                        class="text-white font-mono">@</code> as the Name/Host field and <code
-                        class="text-emerald-300 font-mono">{{.GatewayDomain}}</code> as the Target CNAME value. If using
-                      Cloudflare, make sure Proxy status is set to <strong>DNS Only (Grey Cloud)</strong> initially so
-                      Let's Encrypt can successfully verify your domain and issue SSL certificates.
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Step 2 -->
-                <div>
-                  <div class="flex items-center gap-3 mb-4">
-                    <div
-                      class="w-6 h-6 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 flex items-center justify-center text-[10px] font-bold">
-                      2</div>
-                    <h4 class="text-sm font-bold text-white">Register in Web UI Portal</h4>
-                  </div>
-                  <p class="text-xs text-slate-400 mb-4 ml-9 text-justify">Once DNS is configured, you must register the
-                    domain under the <strong>Manage Domains</strong> section of this portal to authorize tunneling.</p>
-                  <ul class="ml-14 space-y-2 text-xs text-slate-400 list-disc">
-                    <li>Navigate to <strong class="text-white">Manage Domains</strong> from the main sidebar.</li>
-                    <li>Select <strong class="text-white">Custom Domain</strong> type and enter your root domain name
-                      (e.g.,
-                      <code class="text-purple-300">yourcompany.com</code>).
-                    </li>
-                    <li>Click the <strong class="text-emerald-400">Add Domain</strong> button.</li>
-                  </ul>
-                </div>
-
-                <!-- Step 3 -->
-                <div>
-                  <div class="flex items-center gap-3 mb-4">
-                    <div
-                      class="w-6 h-6 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 flex items-center justify-center text-[10px] font-bold">
-                      3</div>
-                    <h4 class="text-sm font-bold text-white">Update Configuration in Web UI</h4>
-                  </div>
-                  <p class="text-xs text-slate-400 mb-4 ml-9 text-justify">Select your configuration in <strong>Manage
-                      Configs</strong> and add a new port mapping using your registered custom domain. Once saved,
-                    simply
-                    restart the tunnel in your terminal using <code
-                      class="text-purple-300">gotunnel run &lt;config_name&gt;</code>.</p>
-                </div>
-              </div>
-
-              <div
-                class="mt-8 bg-purple-900/20 border border-purple-500/20 p-5 rounded-xl flex gap-4 items-start shadow-inner">
-                <svg class="w-6 h-6 text-purple-400 shrink-0 mt-0.5" fill="none" stroke="currentColor"
-                  viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <div class="space-y-2">
-                  <p class="text-sm text-purple-200 font-bold">About Automatic SSL/TLS</p>
-                  <p class="text-xs text-purple-200/80 leading-relaxed text-justify">The system automatically negotiates
-                    and generates free SSL/TLS certificates (Let's Encrypt) for your custom domain upon the first
-                    incoming
-                    request. Ensure your DNS records have fully propagated before accessing the domain.</p>
-                </div>
-              </div>
-            </section>
-
-            <!-- Section 6 -->
-            <section id="section-6" class="scroll-mt-12">
-              <h3 class="text-lg md:text-xl font-bold text-white mb-5 flex items-center gap-3">
-                <span
-                  class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs font-black shadow-inner border border-amber-500/20 shrink-0">6</span>
-                CLI Commands Reference
-              </h3>
-              <p class="text-sm text-slate-400 mb-5">Below is a quick reference table of all commands available in the
-                <code class="text-amber-300">gotunnel</code> terminal client.
-              </p>
-
-              <div class="overflow-hidden rounded-xl border border-white/5 bg-[#0f172a]/50">
-                <table class="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr class="bg-white/5 text-slate-300 border-b border-white/5">
-                      <th class="px-4 py-3 font-bold w-1/3">Command</th>
-                      <th class="px-4 py-3 font-bold">Description</th>
-                    </tr>
-                  </thead>
-                  <tbody class="text-slate-400 divide-y divide-white/5">
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel login</td>
-                      <td class="px-4 py-3">Authenticate against the Web UI portal and save token credentials locally.
-                      </td>
-                    </tr>
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel list</td>
-                      <td class="px-4 py-3">List all configurations registered under your account on the server.</td>
-                    </tr>
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel run &lt;config&gt;</td>
-                      <td class="px-4 py-3">Start the secure tunnel and connect the local target to the public gateway.
-                      </td>
-                    </tr>
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel run -token &lt;key&gt; &lt;config&gt;</td>
-                      <td class="px-4 py-3">Run tunnel using access token (headless/automated mode).</td>
-                    </tr>
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel forward &lt;host&gt; &lt;port&gt;</td>
-                      <td class="px-4 py-3">Forward a remote TCP service (RDP, PostgreSQL, MySQL, Redis, VNC) to a local port over HTTPS 443.</td>
-                    </tr>
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel share [--allow cidr] &lt;name&gt;</td>
-                      <td class="px-4 py-3">Expose this host's local LAN and internet exit over Yamux (optionally restricted by CIDR).</td>
-                    </tr>
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel connect [--listen addr] &lt;name&gt;</td>
-                      <td class="px-4 py-3">Connect to a shared network via local auto-detect SOCKS5 + HTTP proxy (default <code>127.0.0.1:1080</code>).</td>
-                    </tr>
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">sudo gotunnel connect --tun --route &lt;cidr&gt; &lt;name&gt;</td>
-                      <td class="px-4 py-3">Connect in transparent L3 TUN VPN mode (macOS/Linux/Windows) with automatic remote LAN DNS — no proxy configuration required.</td>
-                    </tr>
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel logout</td>
-                      <td class="px-4 py-3">Clear saved authentication credentials from your machine.</td>
-                    </tr>
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel update</td>
-                      <td class="px-4 py-3">Check for updates and download the latest version of the client binary.</td>
-                    </tr>
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel uninstall</td>
-                      <td class="px-4 py-3">Uninstall the gotunnel binary and remove local configuration directories.
-                      </td>
-                    </tr>
-                    <tr>
-                      <td class="px-4 py-3 font-mono text-amber-400">gotunnel -v</td>
-                      <td class="px-4 py-3">Print current client release version information.</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            <!-- Section 7 -->
-            <section id="section-7" class="scroll-mt-12">
-              <h3 class="text-lg md:text-xl font-bold text-white mb-5 flex items-center gap-3">
-                <span
-                  class="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center text-xs font-black shadow-inner border border-rose-500/20 shrink-0">7</span>
-                Troubleshooting & FAQ
-              </h3>
-              <p class="text-sm text-slate-400 mb-5">Common solutions and guidance for resolving connectivity or
-                authentication issues.</p>
-
-              <div class="space-y-4">
-                <div class="p-5 rounded-xl bg-white/5 border border-white/5 hover:border-rose-500/20 transition-colors">
-                  <h4 class="text-sm font-bold text-rose-400 mb-2 flex items-center gap-2">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    Error: "connect: connection refused" on gotunnel run
-                  </h4>
-                  <p class="text-xs text-slate-400 leading-relaxed">This indicates that the gateway successfully routed
-                    traffic to your client, but your local application server (e.g., Node.js, Laravel, or Go server) is
-                    NOT currently running or listening on the configured target port. Double-check that your local
-                    service is active.</p>
-                </div>
-
-                <div class="p-5 rounded-xl bg-white/5 border border-white/5 hover:border-rose-500/20 transition-colors">
-                  <h4 class="text-sm font-bold text-rose-400 mb-2 flex items-center gap-2">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-                    </svg>
-                    Error: "401 Unauthorized" or Session Expired
-                  </h4>
-                  <p class="text-xs text-slate-400 leading-relaxed">Your authentication JWT token may have expired or
-                    been revoked by an administrator. Simply run <code
-                      class="text-rose-300 font-mono">gotunnel logout</code> followed by <code
-                      class="text-rose-300 font-mono">gotunnel login</code> to re-authenticate and fetch a fresh session
-                    token.</p>
-                </div>
-
-                <div class="p-5 rounded-xl bg-white/5 border border-white/5 hover:border-rose-500/20 transition-colors">
-                  <h4 class="text-sm font-bold text-rose-400 mb-2 flex items-center gap-2">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-                    </svg>
-                    Custom Domain SSL / HTTPS Not Working
-                  </h4>
-                  <p class="text-xs text-slate-400 leading-relaxed">When setting up a Custom Domain, DNS CNAME
-                    propagation across global nameservers can take several minutes up to a few hours. The automatic
-                    Let's Encrypt SSL certificate generation requires domain records to resolve correctly before the
-                    certificate issuance completes.</p>
-                </div>
-              </div>
-            </section>
-          </div>
-        </div>
-      </main>
+      <!-- Right Links -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <a href="/" class="hidden sm:inline-flex text-sm font-medium text-[#475569] hover:text-[#0f172a] px-2.5 py-1.5 rounded-lg hover:bg-[#f1f5f9] transition">
+          Home
+        </a>
+        <a href="https://github.com/kal72/go-tunnel" target="_blank" rel="noopener"
+          class="docs-btn-secondary">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.017-.868-.027-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.117 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/>
+          </svg>
+          <span class="hidden sm:inline">GitHub</span>
+        </a>
+        <a href="/login" class="docs-btn-primary">
+          Open Dashboard
+        </a>
+      </div>
     </div>
+
+    <!-- Mobile Search & Drawer -->
+    <div x-show="mobileNav" x-transition class="lg:hidden border-t border-[#e2e8f0] bg-white px-4 py-4 space-y-4">
+      <input type="search" x-model="query" placeholder="Search documentation..."
+        class="docs-search w-full px-3 py-2 text-sm rounded-lg" />
+      <nav class="space-y-1">
+        <template x-for="item in filteredNav()" :key="item.id">
+          <a :href="'#' + item.id" @click="mobileNav = false"
+            class="docs-nav-link" :class="activeId === item.id ? 'active' : ''" x-text="item.title"></a>
+        </template>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ================= 3-Column Documentation Layout ================= -->
+  <div class="relative z-10 max-w-[84rem] mx-auto px-4 sm:px-6 flex items-start gap-8 py-8 lg:py-10">
+
+    <!-- Left Sticky Sidebar -->
+    <aside class="hidden lg:block w-64 shrink-0 sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-2">
+      <nav aria-label="Documentation sections" class="space-y-6">
+        <template x-for="group in navGroups" :key="group.label">
+          <div x-show="groupHasMatch(group)">
+            <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-[#64748b]" x-text="group.label"></p>
+            <div class="space-y-0.5">
+              <template x-for="item in group.items" :key="item.id">
+                <a x-show="matchesQuery(item)" :href="'#' + item.id"
+                  class="docs-nav-link" :class="activeId === item.id ? 'active' : ''" x-text="item.title"></a>
+              </template>
+            </div>
+          </div>
+        </template>
+      </nav>
+    </aside>
+
+    <!-- Center Documentation Article -->
+    <main class="docs-article flex-1 min-w-0 max-w-3xl p-6 sm:p-10">
+      <!-- Doc Hero Header -->
+      <div class="pb-8 mb-10 border-b border-[#e2e8f0]">
+        <div class="docs-pill mb-4">
+          <span class="w-2 h-2 rounded-full bg-[#059669]"></span>
+          User &amp; CLI Documentation
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-[#0f172a] tracking-tight mb-3">
+          GoTunnel <span class="docs-grad">Documentation</span>
+        </h1>
+        <p class="text-base text-[#475569] leading-relaxed">
+          Everything you need to expose local web services, forward raw TCP ports (RDP, databases, Minecraft), and share private LAN networks via SOCKS5/HTTP proxy or transparent L3 TUN VPN.
+        </p>
+
+        <!-- Quick Jump Cards -->
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <a href="#quickstart" class="docs-jump-card group">
+            <div class="text-xs font-bold text-[#2563eb] mb-1">01 &middot; Quickstart</div>
+            <div class="text-sm font-semibold text-[#0f172a] group-hover:text-[#2563eb] transition">Expose Web &amp; TCP</div>
+          </a>
+          <a href="#tcp-forward" class="docs-jump-card group">
+            <div class="text-xs font-bold text-[#2563eb] mb-1">02 &middot; Port Forward</div>
+            <div class="text-sm font-semibold text-[#0f172a] group-hover:text-[#2563eb] transition">RDP &amp; DB on :443</div>
+          </a>
+          <a href="#share-connect" class="docs-jump-card group">
+            <div class="text-xs font-bold text-[#2563eb] mb-1">03 &middot; Private LAN</div>
+            <div class="text-sm font-semibold text-[#0f172a] group-hover:text-[#2563eb] transition">Share &amp; TUN VPN</div>
+          </a>
+        </div>
+      </div>
+
+      <div class="space-y-14">
+
+        <!-- ================= 1. Quickstart & Web UI Setup ================= -->
+        <section id="quickstart" class="scroll-mt-24">
+          <span class="docs-eyebrow">Getting Started</span>
+          <h2 class="text-2xl font-bold text-[#0f172a] tracking-tight mt-1 mb-3">1. Web UI Preparation</h2>
+          <p class="text-sm sm:text-base text-[#475569] leading-relaxed mb-5">
+            Before running persistent public tunnels with <code class="docs-inline-code">gotunnel run</code>, register a domain and create a configuration in the Web UI Dashboard.
+          </p>
+
+          <ol class="space-y-2.5 text-sm text-[#475569] mb-6 list-decimal list-inside">
+            <li><strong class="text-[#0f172a]">Register a Domain:</strong> Open <em>Manage Domains</em> to claim a subdomain under the wildcard domain (or generate a random one).</li>
+            <li><strong class="text-[#0f172a]">Create a Configuration:</strong> Open <em>Manage Configs</em>, assign a <strong class="text-[#0f172a]">Config Name</strong>, attach your hostname, and point it to your local target (e.g. <code class="docs-inline-code">127.0.0.1:3000</code>).</li>
+          </ol>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="docs-proto-card">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold docs-badge-blue">http</span>
+                <span class="text-xs font-semibold text-[#0f172a]">Standard Web Apps</span>
+              </div>
+              <p class="text-xs text-[#475569] leading-relaxed">Gateway terminates HTTPS/TLS and forwards plain HTTP traffic to your local development server.</p>
+            </div>
+
+            <div class="docs-proto-card">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold docs-badge-indigo">https</span>
+                <span class="text-xs font-semibold text-[#0f172a]">Local TLS Targets</span>
+              </div>
+              <p class="text-xs text-[#475569] leading-relaxed">Use when your local target manages its own SSL certificate; traffic is forwarded over HTTPS.</p>
+            </div>
+
+            <div class="docs-proto-card">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold docs-badge-cyan">tcp</span>
+                <span class="text-xs font-semibold text-[#0f172a]">Raw TCP &amp; Forward</span>
+              </div>
+              <p class="text-xs text-[#475569] leading-relaxed">For RDP, SSH, PostgreSQL, MySQL, Redis, VNC, or Vanilla Minecraft. Streams raw bytes without HTTP rewriting.</p>
+            </div>
+
+            <div class="docs-proto-card">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold docs-badge-emerald">minecraft-proxy</span>
+                <span class="text-xs font-semibold text-[#0f172a]">PaperMC / BungeeCord</span>
+              </div>
+              <p class="text-xs text-[#475569] leading-relaxed">Injects HAProxy <code class="docs-inline-code">PROXY TCP4</code> headers so your game server logs real player IPs on port 443.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 2. Client Login ================= -->
+        <section id="client-login" class="scroll-mt-24 pt-8 border-t border-[#e2e8f0]">
+          <span class="docs-eyebrow">Authentication</span>
+          <h2 class="text-2xl font-bold text-[#0f172a] tracking-tight mt-1 mb-3">2. Interactive CLI Login</h2>
+          <p class="text-sm sm:text-base text-[#475569] leading-relaxed mb-4">
+            Authenticate once from your terminal using your Web UI credentials. A long-lived CLI JWT token is saved locally.
+          </p>
+
+          <div class="docs-code mb-4">
+            <div class="docs-code-head">
+              <span>bash</span>
+              <button type="button" class="docs-copy-btn" @click="copy($el, 'gotunnel login')">Copy</button>
+            </div>
+            <pre><span class="docs-prompt">$ </span>gotunnel login</pre>
+          </div>
+
+          <div class="docs-callout">
+            <strong>Tip:</strong> Once logged in, run <code class="docs-inline-code">gotunnel list</code> to view all configurations attached to your account.
+          </div>
+        </section>
+
+        <!-- ================= 3. Access Tokens ================= -->
+        <section id="access-tokens" class="scroll-mt-24 pt-8 border-t border-[#e2e8f0]">
+          <span class="docs-eyebrow">Authentication</span>
+          <h2 class="text-2xl font-bold text-[#0f172a] tracking-tight mt-1 mb-3">3. Access Token Authentication</h2>
+          <p class="text-sm sm:text-base text-[#475569] leading-relaxed mb-5">
+            Access Tokens (prefixed with <code class="docs-inline-code">gtk_</code>) authenticate headless servers, CI/CD runners, and background services without interactive login.
+          </p>
+
+          <ol class="space-y-2 text-sm text-[#475569] mb-5 list-decimal list-inside">
+            <li>Open <strong class="text-[#0f172a]">Access Tokens</strong> in the Web UI sidebar and click <strong class="text-[#0f172a]">Create New Key</strong>.</li>
+            <li>Enter a descriptive name and optional expiration date, then copy the <code class="docs-inline-code">gtk_...</code> token immediately.</li>
+          </ol>
+
+          <div class="docs-code mb-4">
+            <div class="docs-code-head">
+              <span>flag or environment variable</span>
+              <button type="button" class="docs-copy-btn" @click="copy($el, 'gotunnel run --token gtk_your_key_here my-config')">Copy</button>
+            </div>
+            <pre><span class="docs-comment"># Pass via --token flag</span>
+<span class="docs-prompt">$ </span>gotunnel run --token gtk_your_key_here my-config
+
+<span class="docs-comment"># Or via environment variable (works for run, list, share, connect)</span>
+<span class="docs-prompt">$ </span>export GOTUNNEL_TOKEN=gtk_your_key_here
+<span class="docs-prompt">$ </span>gotunnel run my-config</pre>
+          </div>
+
+          <div class="docs-callout docs-callout-warn">
+            <strong>Security note:</strong> Tokens are stored as SHA-256 hashes and displayed <strong>only once</strong> at creation. Resolution priority is <code class="docs-inline-code">--token</code> &gt; <code class="docs-inline-code">GOTUNNEL_TOKEN</code> &gt; stored <code class="docs-inline-code">gotunnel login</code> credentials.
+          </div>
+        </section>
+
+        <!-- ================= 4. Running Tunnels ================= -->
+        <section id="run-tunnel" class="scroll-mt-24 pt-8 border-t border-[#e2e8f0]">
+          <span class="docs-eyebrow">Tunneling</span>
+          <h2 class="text-2xl font-bold text-[#0f172a] tracking-tight mt-1 mb-3">4. Running a Public Tunnel</h2>
+          <p class="text-sm sm:text-base text-[#475569] leading-relaxed mb-4">
+            Fetch your remote configuration and establish a multiplexed Yamux TLS connection to the gateway:
+          </p>
+
+          <div class="docs-code mb-4">
+            <div class="docs-code-head">
+              <span>bash</span>
+              <button type="button" class="docs-copy-btn" @click="copy($el, 'gotunnel run my-web-app')">Copy</button>
+            </div>
+            <pre><span class="docs-prompt">$ </span>gotunnel list
+<span class="docs-prompt">$ </span>gotunnel run my-web-app</pre>
+          </div>
+          <p class="text-sm text-[#475569] leading-relaxed">
+            The agent automatically reconnects with jittered exponential backoff if your network drops, and live HTTP traffic appears in the Dashboard's <strong class="text-[#0f172a]">Live Request Inspector</strong>.
+          </p>
+        </section>
+
+        <!-- ================= 5. Local TCP Port Forwarding ================= -->
+        <section id="tcp-forward" class="scroll-mt-24 pt-8 border-t border-[#e2e8f0]">
+          <span class="docs-eyebrow">Tunneling</span>
+          <h2 class="text-2xl font-bold text-[#0f172a] tracking-tight mt-1 mb-3">5. Local TCP Port Forwarding (<code class="docs-inline-code">forward</code>)</h2>
+          <p class="text-sm sm:text-base text-[#475569] leading-relaxed mb-4">
+            Expose a remote <code class="docs-inline-code">mode=tcp</code> service (RDP, PostgreSQL, MySQL, Redis, VNC, SSH) directly on <code class="docs-inline-code">localhost</code> — all traffic travels encrypted over HTTPS port <code class="docs-inline-code">443</code> with no proxy configuration needed.
+          </p>
+
+          <div class="docs-code mb-4">
+            <div class="docs-code-head">
+              <span>examples</span>
+              <button type="button" class="docs-copy-btn" @click="copy($el, 'gotunnel forward rdp.example.com 3389')">Copy</button>
+            </div>
+            <pre><span class="docs-comment"># Forward Remote Desktop (connect RDP client to localhost:3389)</span>
+<span class="docs-prompt">$ </span>gotunnel forward rdp.example.com 3389
+
+<span class="docs-comment"># Forward PostgreSQL onto a custom local port</span>
+<span class="docs-prompt">$ </span>gotunnel forward --local-port 15432 db.example.com 5432</pre>
+          </div>
+        </section>
+
+        <!-- ================= 6. Private Network Sharing & TUN VPN ================= -->
+        <section id="share-connect" class="scroll-mt-24 pt-8 border-t border-[#e2e8f0]">
+          <span class="docs-eyebrow">Private LAN &amp; VPN</span>
+          <h2 class="text-2xl font-bold text-[#0f172a] tracking-tight mt-1 mb-3">6. Share &amp; Connect (Proxy &amp; Transparent TUN VPN)</h2>
+          <p class="text-sm sm:text-base text-[#475569] leading-relaxed mb-5">
+            Access any internal IP (<code class="docs-inline-code">192.168.x.x</code>, <code class="docs-inline-code">10.x.x.x</code>), split-horizon LAN domain, or internet exit on a remote host — <strong class="text-[#0f172a]">without creating any Web UI config or public domain</strong>. Access is protected by owner/Admin RBAC.
+          </p>
+
+          <h3 class="text-base font-bold text-[#0f172a] mb-2">Step A — Share from the target host/LAN</h3>
+          <div class="docs-code mb-5">
+            <div class="docs-code-head">
+              <span>target host</span>
+              <button type="button" class="docs-copy-btn" @click="copy($el, 'gotunnel share office-lan')">Copy</button>
+            </div>
+            <pre><span class="docs-comment"># Share full LAN + internet exit</span>
+<span class="docs-prompt">$ </span>gotunnel share office-lan
+
+<span class="docs-comment"># Or restrict allowed destinations by CIDR (DNS-rebinding safe)</span>
+<span class="docs-prompt">$ </span>gotunnel share --allow 192.168.1.0/24,10.0.0.0/8 office-lan</pre>
+          </div>
+
+          <h3 class="text-base font-bold text-[#0f172a] mb-2">Step B — Connect from your laptop (choose Proxy or TUN VPN)</h3>
+          <div class="docs-code mb-4">
+            <div class="docs-code-head">
+              <span>client machine</span>
+              <button type="button" class="docs-copy-btn" @click="copy($el, 'sudo gotunnel connect --tun --route 192.168.1.0/24 office-lan')">Copy</button>
+            </div>
+            <pre><span class="docs-comment"># Mode 1: Proxy Mode (zero sudo, auto-detect SOCKS5 + HTTP CONNECT)</span>
+<span class="docs-prompt">$ </span>gotunnel connect office-lan --listen 127.0.0.1:1080
+<span class="docs-prompt">$ </span>curl --socks5-hostname 127.0.0.1:1080 https://erp.office.local
+
+<span class="docs-comment"># Mode 2: Transparent L3 TUN VPN (no proxy config needed — direct curl/git/browser)</span>
+<span class="docs-prompt">$ </span>sudo gotunnel connect --tun --route 192.168.1.0/24 office-lan
+
+<span class="docs-comment"># Full exit node (route all LAN + internet traffic through target host)</span>
+<span class="docs-prompt">$ </span>sudo gotunnel connect --tun --route 0.0.0.0/0 office-lan</pre>
+          </div>
+
+          <div class="docs-callout docs-callout-success space-y-1.5">
+            <p><strong>Cross-platform TUN support:</strong> Works on <strong>macOS</strong> (<code class="docs-inline-code">utun</code>), <strong>Linux</strong> (<code class="docs-inline-code">gotunnel0</code>), and <strong>Windows</strong> (Wintun — <code class="docs-inline-code">wintun.dll</code> is downloaded automatically by <code class="docs-inline-code">install.cmd</code>).</p>
+            <p><strong>Remote LAN DNS:</strong> In <code class="docs-inline-code">--tun</code> mode, DNS queries are forwarded over Yamux to the share host's local resolver automatically, and all OS routes &amp; DNS settings are restored when you press <code class="docs-inline-code">Ctrl+C</code>.</p>
+          </div>
+        </section>
+
+        <!-- ================= 7. Custom Domains ================= -->
+        <section id="custom-domains" class="scroll-mt-24 pt-8 border-t border-[#e2e8f0]">
+          <span class="docs-eyebrow">Domains &amp; TLS</span>
+          <h2 class="text-2xl font-bold text-[#0f172a] tracking-tight mt-1 mb-3">7. Custom Domain Configuration</h2>
+          <p class="text-sm sm:text-base text-[#475569] leading-relaxed mb-5">
+            Point your own domain or subdomain to this gateway with a <code class="docs-inline-code">CNAME</code> record, then authorize it under <strong class="text-[#0f172a]">Manage Domains</strong>.
+          </p>
+
+          <div class="overflow-x-auto rounded-xl border border-[#e2e8f0] mb-4 bg-white">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-[#f1f5f9] border-b border-[#e2e8f0] text-[#475569]">
+                  <th class="px-4 py-2.5 font-semibold">Type</th>
+                  <th class="px-4 py-2.5 font-semibold">Name / Host</th>
+                  <th class="px-4 py-2.5 font-semibold">Target / Value</th>
+                  <th class="px-4 py-2.5 font-semibold">Proxy Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#e2e8f0] text-[#475569]">
+                <tr>
+                  <td class="px-4 py-3 font-mono font-bold text-[#2563eb]">CNAME</td>
+                  <td class="px-4 py-3 font-mono text-[#0f172a]">@ <span class="text-xs text-[#64748b] font-sans">(or app)</span></td>
+                  <td class="px-4 py-3 font-mono text-[#059669]">{{.GatewayDomain}}</td>
+                  <td class="px-4 py-3">
+                    <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#fffbeb] text-[#d97706] border border-[#fde68a]">DNS Only (Grey Cloud)</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="docs-callout">
+            <strong>Automatic Let's Encrypt SSL:</strong> Keep Cloudflare Proxy set to <strong>DNS Only</strong> so the gateway can automatically issue and renew Let's Encrypt certificates on the first request.
+          </div>
+        </section>
+
+        <!-- ================= 8. CLI Reference ================= -->
+        <section id="cli-reference" class="scroll-mt-24 pt-8 border-t border-[#e2e8f0]">
+          <span class="docs-eyebrow">Reference</span>
+          <h2 class="text-2xl font-bold text-[#0f172a] tracking-tight mt-1 mb-3">8. CLI Commands Reference</h2>
+          <p class="text-sm sm:text-base text-[#475569] mb-5">Complete list of commands available in the <code class="docs-inline-code">gotunnel</code> CLI.</p>
+
+          <div class="overflow-x-auto rounded-xl border border-[#e2e8f0] bg-white">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-[#f1f5f9] border-b border-[#e2e8f0] text-[#475569]">
+                  <th class="px-4 py-3 font-semibold">Command</th>
+                  <th class="px-4 py-3 font-semibold">Description</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#e2e8f0] text-[#475569]">
+                <tr class="hover:bg-[#f8fafc]">
+                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">gotunnel login</td>
+                  <td class="px-4 py-3">Authenticate against the Web UI portal and save credentials locally.</td>
+                </tr>
+                <tr class="hover:bg-[#f8fafc]">
+                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">gotunnel list</td>
+                  <td class="px-4 py-3">List all remote configurations registered under your account.</td>
+                </tr>
+                <tr class="hover:bg-[#f8fafc]">
+                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">gotunnel run [--token gtk_xxx] &lt;config&gt;</td>
+                  <td class="px-4 py-3">Start a tunnel using a saved remote configuration (supports headless API keys).</td>
+                </tr>
+                <tr class="hover:bg-[#f8fafc]">
+                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">gotunnel forward &lt;host&gt; &lt;port&gt;</td>
+                  <td class="px-4 py-3">Forward a remote TCP service (RDP, DB, Redis, VNC) onto localhost via port 443.</td>
+                </tr>
+                <tr class="hover:bg-[#f8fafc]">
+                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">gotunnel share [--allow cidr] &lt;name&gt;</td>
+                  <td class="px-4 py-3">Share this host's LAN and internet exit over Yamux (zero Web UI config needed).</td>
+                </tr>
+                <tr class="hover:bg-[#f8fafc]">
+                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">gotunnel connect [--listen addr] &lt;name&gt;</td>
+                  <td class="px-4 py-3">Connect to a shared network via local SOCKS5 + HTTP proxy (<code class="docs-inline-code">127.0.0.1:1080</code>).</td>
+                </tr>
+                <tr class="hover:bg-[#f8fafc]">
+                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">sudo gotunnel connect --tun --route &lt;cidr&gt; &lt;name&gt;</td>
+                  <td class="px-4 py-3">Connect in transparent L3 TUN VPN mode with automatic remote LAN DNS.</td>
+                </tr>
+                <tr class="hover:bg-[#f8fafc]">
+                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">gotunnel update</td>
+                  <td class="px-4 py-3">Download and install the latest CLI binary from your server.</td>
+                </tr>
+                <tr class="hover:bg-[#f8fafc]">
+                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">gotunnel logout / uninstall</td>
+                  <td class="px-4 py-3">Clear saved credentials or completely remove the local CLI binary.</td>
+                </tr>
+                <tr class="hover:bg-[#f8fafc]">
+                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">gotunnel -v</td>
+                  <td class="px-4 py-3">Print the installed CLI version.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================= 9. Troubleshooting & FAQ ================= -->
+        <section id="troubleshooting" class="scroll-mt-24 pt-8 border-t border-[#e2e8f0]">
+          <span class="docs-eyebrow">Help</span>
+          <h2 class="text-2xl font-bold text-[#0f172a] tracking-tight mt-1 mb-3">9. Troubleshooting &amp; FAQ</h2>
+          <p class="text-sm sm:text-base text-[#475569] mb-5">Common fixes for connectivity, authentication, SSL, and TUN permissions.</p>
+
+          <div class="space-y-3">
+            <details class="docs-faq" open>
+              <summary class="px-5 py-4 flex items-center justify-between gap-4 text-sm font-semibold text-[#0f172a]">
+                <span>Error: "connect: connection refused" on gotunnel run</span>
+                <svg class="docs-chevron w-4 h-4 text-[#64748b] shrink-0 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </summary>
+              <div class="px-5 pb-4 text-sm text-[#475569] border-t border-[#f1f5f9] pt-3 leading-relaxed">
+                The gateway routed traffic to your CLI agent, but your local application (Node.js, Go, Laravel, etc.) is not listening on the configured target port. Confirm your local service is running.
+              </div>
+            </details>
+
+            <details class="docs-faq">
+              <summary class="px-5 py-4 flex items-center justify-between gap-4 text-sm font-semibold text-[#0f172a]">
+                <span>Error: "401 Unauthorized" or Session Expired</span>
+                <svg class="docs-chevron w-4 h-4 text-[#64748b] shrink-0 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </summary>
+              <div class="px-5 pb-4 text-sm text-[#475569] border-t border-[#f1f5f9] pt-3 leading-relaxed">
+                Your session token expired or was revoked. Run <code class="docs-inline-code">gotunnel logout</code> followed by <code class="docs-inline-code">gotunnel login</code>, or pass a valid Access Token with <code class="docs-inline-code">--token gtk_...</code>.
+              </div>
+            </details>
+
+            <details class="docs-faq">
+              <summary class="px-5 py-4 flex items-center justify-between gap-4 text-sm font-semibold text-[#0f172a]">
+                <span>Error: "create TUN device (requires sudo/Administrator)"</span>
+                <svg class="docs-chevron w-4 h-4 text-[#64748b] shrink-0 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </summary>
+              <div class="px-5 pb-4 text-sm text-[#475569] border-t border-[#f1f5f9] pt-3 leading-relaxed">
+                Transparent <code class="docs-inline-code">--tun</code> mode creates a virtual network interface and updates OS routing tables. Run with <code class="docs-inline-code">sudo</code> on macOS/Linux or in an elevated Administrator terminal on Windows (ensure <code class="docs-inline-code">wintun.dll</code> sits next to <code class="docs-inline-code">gotunnel.exe</code>). If you don't have admin rights, omit <code class="docs-inline-code">--tun</code> to use Proxy mode.
+              </div>
+            </details>
+
+            <details class="docs-faq">
+              <summary class="px-5 py-4 flex items-center justify-between gap-4 text-sm font-semibold text-[#0f172a]">
+                <span>Custom Domain SSL / HTTPS Not Issuing</span>
+                <svg class="docs-chevron w-4 h-4 text-[#64748b] shrink-0 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </summary>
+              <div class="px-5 pb-4 text-sm text-[#475569] border-t border-[#f1f5f9] pt-3 leading-relaxed">
+                Verify your CNAME points to <code class="docs-inline-code">{{.GatewayDomain}}</code>, Cloudflare proxy is set to <strong class="text-[#0f172a]">DNS Only (Grey Cloud)</strong>, and the domain is added under <strong class="text-[#0f172a]">Manage Domains</strong>.
+              </div>
+            </details>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Right Sticky "On This Page" TOC -->
+    <aside class="hidden xl:block w-52 shrink-0 sticky top-24">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-3">On this page</p>
+      <ul class="space-y-1.5 text-xs border-l border-[#e2e8f0]">
+        <template x-for="item in flatNav()" :key="item.id">
+          <li>
+            <a :href="'#' + item.id"
+              class="block pl-3 py-0.5 -ml-px border-l-2 transition"
+              :class="activeId === item.id ? 'border-[#2563eb] text-[#2563eb] font-semibold' : 'border-transparent text-[#64748b] hover:text-[#0f172a]'"
+              x-text="item.short"></a>
+          </li>
+        </template>
+      </ul>
+
+      <div class="mt-8 pt-4 border-t border-[#e2e8f0] space-y-2 text-xs">
+        <a href="/downloads" class="flex items-center gap-2 text-[#475569] hover:text-[#2563eb] font-medium transition">
+          <span>Download CLI Binaries &rarr;</span>
+        </a>
+        <a href="/login" class="flex items-center gap-2 text-[#475569] hover:text-[#2563eb] font-medium transition">
+          <span>Open Web Dashboard &rarr;</span>
+        </a>
+      </div>
+    </aside>
   </div>
 </div>
+
+<script>
+  function docsPage() {
+    return {
+      query: '',
+      mobileNav: false,
+      activeId: 'quickstart',
+      navGroups: [
+        {
+          label: 'Getting Started',
+          items: [
+            { id: 'quickstart', title: '1. Web UI Preparation', short: 'Web UI Preparation', keywords: 'setup config domain http https tcp minecraft' }
+          ]
+        },
+        {
+          label: 'Authentication',
+          items: [
+            { id: 'client-login', title: '2. Interactive CLI Login', short: 'CLI Login', keywords: 'login password jwt session' },
+            { id: 'access-tokens', title: '3. Access Tokens (gtk_)', short: 'Access Tokens', keywords: 'token api key gtk ci headless env' }
+          ]
+        },
+        {
+          label: 'Tunneling & Forwarding',
+          items: [
+            { id: 'run-tunnel', title: '4. Running a Tunnel', short: 'Run Tunnel', keywords: 'run list yamux live inspector' },
+            { id: 'tcp-forward', title: '5. TCP Port Forward', short: 'TCP Forward', keywords: 'forward rdp postgres mysql redis vnc 443' },
+            { id: 'share-connect', title: '6. Share & TUN VPN', short: 'Share & TUN VPN', keywords: 'share connect tun vpn socks5 proxy lan dns wintun allow route' }
+          ]
+        },
+        {
+          label: 'Domains & Reference',
+          items: [
+            { id: 'custom-domains', title: '7. Custom Domains', short: 'Custom Domains', keywords: 'cname dns cloudflare lets encrypt ssl tls' },
+            { id: 'cli-reference', title: '8. CLI Reference', short: 'CLI Reference', keywords: 'commands flags update logout uninstall version' },
+            { id: 'troubleshooting', title: '9. Troubleshooting', short: 'Troubleshooting', keywords: 'faq error 401 refused ssl sudo wintun' }
+          ]
+        }
+      ],
+      flatNav() {
+        return this.navGroups.flatMap(g => g.items);
+      },
+      matchesQuery(item) {
+        const q = this.query.trim().toLowerCase();
+        if (!q) return true;
+        return item.title.toLowerCase().includes(q) || item.keywords.includes(q);
+      },
+      groupHasMatch(group) {
+        return group.items.some(i => this.matchesQuery(i));
+      },
+      filteredNav() {
+        return this.flatNav().filter(i => this.matchesQuery(i));
+      },
+      copy(btn, text) {
+        const done = () => {
+          const orig = btn.textContent;
+          btn.classList.add('copied');
+          btn.textContent = 'Copied!';
+          setTimeout(() => {
+            btn.classList.remove('copied');
+            btn.textContent = orig;
+          }, 1600);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done).catch(done);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          document.body.removeChild(ta);
+          done();
+        }
+      },
+      init() {
+        window.addEventListener('keydown', (e) => {
+          if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            if (this.$refs.searchInput) this.$refs.searchInput.focus();
+          } else if (e.key === 'Escape' && document.activeElement === this.$refs.searchInput) {
+            this.query = '';
+            this.$refs.searchInput.blur();
+          }
+        });
+
+        const root = document.getElementById('docs-scroll-root');
+        const sections = document.querySelectorAll('main section[id]');
+        if ('IntersectionObserver' in window && sections.length) {
+          const io = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                this.activeId = entry.target.id;
+              }
+            });
+          }, { root, rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+          sections.forEach(s => io.observe(s));
+        }
+      }
+    };
+  }
+</script>
 {{end}}
