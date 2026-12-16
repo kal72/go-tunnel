@@ -50,6 +50,7 @@ build-clients:
 	GOOS=darwin GOARCH=arm64 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-darwin-arm64 ./cmd/client/main.go
 	GOOS=linux GOARCH=amd64 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-linux-amd64 ./cmd/client/main.go
 	GOOS=linux GOARCH=arm64 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-linux-arm64 ./cmd/client/main.go
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-linux-arm ./cmd/client/main.go
 	GOOS=windows GOARCH=amd64 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-windows-amd64.exe ./cmd/client/main.go
 	@if [ ! -f ./downloads/wintun.dll ]; then \
 		echo "Downloading official wintun.dll (amd64) for Windows TUN mode..."; \
