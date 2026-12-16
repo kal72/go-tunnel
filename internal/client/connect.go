@@ -39,11 +39,12 @@ type ConnectConfig struct {
 
 // ConnectAgent exposes a local auto-detect SOCKS5 + HTTP proxy forwarded to a remote ShareAgent.
 type ConnectAgent struct {
-	cfg      *ConnectConfig
-	logger   *zap.Logger
-	mu       sync.RWMutex
-	session  *yamux.Session
-	dialFunc func(target string) (io.ReadWriteCloser, error) // optional override for tests
+	cfg       *ConnectConfig
+	logger    *zap.Logger
+	mu        sync.RWMutex
+	session   *yamux.Session
+	dialAddrs []string // pre-resolved ip:port targets for TUN mode to avoid DNS deadlock on reconnect
+	dialFunc  func(target string) (io.ReadWriteCloser, error) // optional override for tests
 }
 
 // NewConnectAgent creates a new ConnectAgent.
@@ -115,10 +116,23 @@ func (c *ConnectAgent) Run(ctx context.Context) error {
 }
 
 func (c *ConnectAgent) runTUN(ctx context.Context) error {
+	// Resolve the tunnel server IP(s) BEFORE configuring OS TUN routes and DNS.
+	// Once TUN sets OS DNS to 198.18.0.2 and routes 0.0.0.0/0 into TUN, any hostname lookup
+	// while disconnected would deadlock waiting on TUN DNS. Dialing the pre-resolved bypass
+	// IP directly (with tls.Config.ServerName set to the original hostname) eliminates this.
+	_, host, port := resolveTunnelEndpoint(c.cfg.TunnelAddr)
+	bypassIPs := tun.ResolveBypassIPs(c.cfg.TunnelAddr)
+	dialAddrs := buildPreResolvedDialAddrs(host, port, bypassIPs)
+	if len(dialAddrs) == 0 {
+		return fmt.Errorf("failed to resolve tunnel server %q before starting TUN", c.cfg.TunnelAddr)
+	}
+	c.dialAddrs = dialAddrs
+
 	eng, err := tun.Start(tun.Config{
 		Dial:       c.dialRemote,
 		Logger:     c.logger,
 		TunnelHost: c.cfg.TunnelAddr,
+		BypassIPs:  bypassIPs,
 		Routes:     c.cfg.Routes,
 		EnableDNS:  c.cfg.EnableDNS,
 	})
@@ -174,21 +188,14 @@ func (c *ConnectAgent) maintainSession(ctx context.Context) {
 }
 
 func (c *ConnectAgent) connectOnce(ctx context.Context) error {
-	dialAddr := c.cfg.TunnelAddr
-	if !strings.Contains(dialAddr, ":") {
-		dialAddr += ":443"
-	}
+	dialAddr, serverName, _ := resolveTunnelEndpoint(c.cfg.TunnelAddr)
 
 	tlsCfg := &tls.Config{
 		InsecureSkipVerify: c.cfg.SkipTLSVerify,
-		ServerName:         hostOnly(c.cfg.TunnelAddr),
+		ServerName:         serverName,
 	}
 
-	dialer := &tls.Dialer{
-		NetDialer: &net.Dialer{Timeout: 30 * time.Second},
-		Config:    tlsCfg,
-	}
-	conn, err := dialer.DialContext(ctx, "tcp", dialAddr)
+	conn, err := c.dialTunnel(ctx, dialAddr, tlsCfg)
 	if err != nil {
 		return err
 	}
@@ -249,6 +256,58 @@ func (c *ConnectAgent) setSession(sess *yamux.Session) {
 	c.mu.Lock()
 	c.session = sess
 	c.mu.Unlock()
+}
+
+func resolveTunnelEndpoint(raw string) (dialAddr, host, port string) {
+	addr := strings.TrimSpace(raw)
+	if h, p, err := net.SplitHostPort(addr); err == nil {
+		return addr, h, p
+	}
+	return net.JoinHostPort(addr, "443"), addr, "443"
+}
+
+func buildPreResolvedDialAddrs(host, port string, bypassIPs []string) []string {
+	if len(bypassIPs) > 0 {
+		out := make([]string, 0, len(bypassIPs))
+		for _, ip := range bypassIPs {
+			out = append(out, net.JoinHostPort(ip, port))
+		}
+		return out
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		return []string{net.JoinHostPort(ip.String(), port)}
+	}
+	ips, err := net.LookupIP(host)
+	if err != nil || len(ips) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(ips))
+	for _, ip := range ips {
+		out = append(out, net.JoinHostPort(ip.String(), port))
+	}
+	return out
+}
+
+func (c *ConnectAgent) dialTunnel(ctx context.Context, fallbackAddr string, tlsCfg *tls.Config) (net.Conn, error) {
+	dialer := &tls.Dialer{
+		NetDialer: &net.Dialer{Timeout: 30 * time.Second},
+		Config:    tlsCfg,
+	}
+	if len(c.dialAddrs) == 0 {
+		return dialer.DialContext(ctx, "tcp", fallbackAddr)
+	}
+	var lastErr error
+	for _, addr := range c.dialAddrs {
+		conn, err := dialer.DialContext(ctx, "tcp", addr)
+		if err == nil {
+			return conn, nil
+		}
+		lastErr = err
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	return nil, lastErr
 }
 
 func (c *ConnectAgent) dialRemote(target string) (io.ReadWriteCloser, error) {

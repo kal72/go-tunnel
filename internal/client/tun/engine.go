@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"go.uber.org/zap"
+	"golang.org/x/net/dns/dnsmessage"
 	wgtun "golang.zx2c4.com/wireguard/tun"
 	"gvisor.dev/gvisor/pkg/buffer"
 	"gvisor.dev/gvisor/pkg/tcpip"
@@ -43,6 +44,7 @@ type Config struct {
 	Dial       DialFunc
 	Logger     *zap.Logger
 	TunnelHost string
+	BypassIPs  []string
 	Routes     []string
 	EnableDNS  bool
 }
@@ -92,7 +94,10 @@ func Start(cfg Config) (*Engine, error) {
 		return nil, err
 	}
 
-	bypassIPs := resolveBypassIPs(cfg.TunnelHost)
+	bypassIPs := cfg.BypassIPs
+	if len(bypassIPs) == 0 {
+		bypassIPs = ResolveBypassIPs(cfg.TunnelHost)
+	}
 	cleanup, err := configureOSRoutes(name, bypassIPs, cfg.Routes, cfg.EnableDNS, cfg.Logger)
 	if err != nil {
 		stk.Close()
@@ -156,7 +161,8 @@ func (e *Engine) DeviceName() string {
 }
 
 // NormalizeRoutes validates and expands CIDR route strings.
-// "0.0.0.0/0" is safely split into "0.0.0.0/1" and "128.0.0.0/1" so the OS default route is preserved.
+// Empty input defaults to "0.0.0.0/0", which is safely split into "0.0.0.0/1" and "128.0.0.0/1"
+// so the OS default route is preserved.
 func NormalizeRoutes(raw []string) ([]string, error) {
 	var out []string
 	for _, r := range raw {
@@ -177,12 +183,15 @@ func NormalizeRoutes(raw []string) ([]string, error) {
 		}
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("at least one --route CIDR is required (e.g. --route 192.168.1.0/24 or --route 0.0.0.0/0)")
+		return []string{"0.0.0.0/1", "128.0.0.0/1"}, nil
 	}
 	return out, nil
 }
 
-func resolveBypassIPs(tunnelHost string) []string {
+// ResolveBypassIPs resolves a tunnel host ("host:port", "host", or IP) to unique IPv4 addresses.
+// Calling this before configuring OS TUN routes/DNS guarantees both OS bypass routes and direct
+// IP dialing target the exact same addresses without triggering DNS lookups through the TUN.
+func ResolveBypassIPs(tunnelHost string) []string {
 	host := strings.TrimSpace(tunnelHost)
 	if h, _, err := net.SplitHostPort(host); err == nil {
 		host = h
@@ -200,10 +209,15 @@ func resolveBypassIPs(tunnelHost string) []string {
 	if err != nil {
 		return nil
 	}
+	seen := make(map[string]struct{}, len(ips))
 	var out []string
 	for _, ip := range ips {
 		if ip4 := ip.To4(); ip4 != nil {
-			out = append(out, ip4.String())
+			s := ip4.String()
+			if _, ok := seen[s]; !ok {
+				seen[s] = struct{}{}
+				out = append(out, s)
+			}
 		}
 	}
 	return out
@@ -319,6 +333,9 @@ func handleDNSUDP(conn *gonet.UDPConn, dial DialFunc, logger *zap.Logger) {
 	remote, err := dial(protocol.ShareDNSTarget)
 	if err != nil {
 		logger.Debug("[tun] remote DNS dial failed", zap.Error(err))
+		if servFail, ok := buildDNSServFail(buf[:n]); ok {
+			_, _ = conn.Write(servFail)
+		}
 		return
 	}
 	defer func() { _ = remote.Close() }()
@@ -328,9 +345,39 @@ func handleDNSUDP(conn *gonet.UDPConn, dial DialFunc, logger *zap.Logger) {
 	}
 	resp, err := protocol.ReadDNSPacket(remote)
 	if err != nil {
+		if servFail, ok := buildDNSServFail(buf[:n]); ok {
+			_, _ = conn.Write(servFail)
+		}
 		return
 	}
 	_, _ = conn.Write(resp)
+}
+
+func buildDNSServFail(rawQuery []byte) ([]byte, bool) {
+	var p dnsmessage.Parser
+	hdr, err := p.Start(rawQuery)
+	if err != nil {
+		return nil, false
+	}
+	q, err := p.Question()
+	if err != nil {
+		return nil, false
+	}
+	msg := dnsmessage.Message{
+		Header: dnsmessage.Header{
+			ID:                 hdr.ID,
+			Response:           true,
+			RecursionDesired:   hdr.RecursionDesired,
+			RecursionAvailable: true,
+			RCode:              dnsmessage.RCodeServerFailure,
+		},
+		Questions: []dnsmessage.Question{q},
+	}
+	packed, err := msg.Pack()
+	if err != nil {
+		return nil, false
+	}
+	return packed, true
 }
 
 func (e *Engine) pumpTUNToStack(ctx context.Context) {

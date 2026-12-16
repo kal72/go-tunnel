@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
+	"golang.org/x/net/dns/dnsmessage"
 	"gvisor.dev/gvisor/pkg/tcpip/link/channel"
 )
 
@@ -34,9 +35,9 @@ func TestNormalizeRoutes(t *testing.T) {
 			want:  []string{"192.168.1.0/24", "10.0.0.0/8"},
 		},
 		{
-			name:    "empty routes rejected",
-			input:   nil,
-			wantErr: true,
+			name:  "empty routes defaults to full exit",
+			input: nil,
+			want:  []string{"0.0.0.0/1", "128.0.0.0/1"},
 		},
 		{
 			name:    "invalid CIDR rejected",
@@ -57,6 +58,41 @@ func TestNormalizeRoutes(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestResolveBypassIPs(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, []string{"203.0.113.10"}, ResolveBypassIPs("203.0.113.10:443"))
+	assert.Equal(t, []string{"203.0.113.10"}, ResolveBypassIPs("203.0.113.10"))
+	assert.Nil(t, ResolveBypassIPs(""))
+	assert.Nil(t, ResolveBypassIPs("2001:db8::1"))
+}
+
+func TestBuildDNSServFail(t *testing.T) {
+	t.Parallel()
+
+	q := dnsmessage.Message{
+		Header: dnsmessage.Header{ID: 0x1234, RecursionDesired: true},
+		Questions: []dnsmessage.Question{
+			{Name: dnsmessage.MustNewName("example.com."), Type: dnsmessage.TypeA, Class: dnsmessage.ClassINET},
+		},
+	}
+	raw, err := q.Pack()
+	require.NoError(t, err)
+
+	resp, ok := buildDNSServFail(raw)
+	require.True(t, ok)
+
+	var p dnsmessage.Parser
+	hdr, err := p.Start(resp)
+	require.NoError(t, err)
+	assert.Equal(t, uint16(0x1234), hdr.ID)
+	assert.True(t, hdr.Response)
+	assert.Equal(t, dnsmessage.RCodeServerFailure, hdr.RCode)
+
+	_, ok = buildDNSServFail([]byte("bad"))
+	assert.False(t, ok)
 }
 
 func TestBuildNetstack(t *testing.T) {

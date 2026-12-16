@@ -23,6 +23,7 @@ func configureOSRoutes(devName string, bypassIPs, routes []string, enableDNS boo
 	var addedBypass []string
 	if origGW != "" {
 		for _, ip := range bypassIPs {
+			_ = exec.Command("route", "-n", "delete", "-host", ip).Run()
 			if err := exec.Command("route", "-n", "add", "-host", ip, origGW).Run(); err == nil {
 				addedBypass = append(addedBypass, ip)
 			}
@@ -30,6 +31,7 @@ func configureOSRoutes(devName string, bypassIPs, routes []string, enableDNS boo
 	}
 
 	// Route peer DNS IP through TUN so DNS queries to 198.18.0.2 enter the TUN interface.
+	_ = exec.Command("route", "-n", "delete", "-host", tunPeerIP).Run()
 	_ = exec.Command("route", "-n", "add", "-host", tunPeerIP, "-interface", devName).Run()
 
 	var addedRoutes []string

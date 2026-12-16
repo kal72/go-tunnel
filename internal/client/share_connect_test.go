@@ -46,6 +46,53 @@ func TestParseCIDRList(t *testing.T) {
 	}
 }
 
+func TestResolveTunnelEndpointAndPreResolvedDialAddrs(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		input    string
+		wantDial string
+		wantHost string
+		wantPort string
+	}{
+		{
+			name:     "hostname without port defaults to 443",
+			input:    "ts.gotunnel.example.com",
+			wantDial: "ts.gotunnel.example.com:443",
+			wantHost: "ts.gotunnel.example.com",
+			wantPort: "443",
+		},
+		{
+			name:     "hostname with explicit port",
+			input:    "ts.gotunnel.example.com:9443",
+			wantDial: "ts.gotunnel.example.com:9443",
+			wantHost: "ts.gotunnel.example.com",
+			wantPort: "9443",
+		},
+		{
+			name:     "IPv4 literal without port",
+			input:    "203.0.113.5",
+			wantDial: "203.0.113.5:443",
+			wantHost: "203.0.113.5",
+			wantPort: "443",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			dialAddr, host, port := resolveTunnelEndpoint(tt.input)
+			assert.Equal(t, tt.wantDial, dialAddr)
+			assert.Equal(t, tt.wantHost, host)
+			assert.Equal(t, tt.wantPort, port)
+		})
+	}
+
+	addrs := buildPreResolvedDialAddrs("ts.gotunnel.example.com", "443", []string{"203.0.113.5", "203.0.113.6"})
+	assert.Equal(t, []string{"203.0.113.5:443", "203.0.113.6:443"}, addrs)
+}
+
 func TestShareAgent_ResolveAndCheckTarget(t *testing.T) {
 	t.Parallel()
 

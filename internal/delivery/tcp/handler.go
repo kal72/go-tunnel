@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -338,15 +339,23 @@ func (s *Server) updateState(ts *TunnelSession) {
 		return
 	}
 	var hosts []string
+	inspectHosts := []string{}
 	for h := range ts.Hostnames {
 		hosts = append(hosts, h)
+		mode := ts.modeForHost(h)
+		if mode != "tcp" && mode != "minecraft-proxy" {
+			inspectHosts = append(inspectHosts, h)
+		}
 	}
+	sort.Strings(hosts)
+	sort.Strings(inspectHosts)
 	info := domainTunnel.TunnelInfo{
-		Name:        ts.ClientName,
-		ClientName:  ts.Username,
-		Hosts:       hosts,
-		ConnectedAt: ts.Connected,
-		LastPing:    time.Now(),
+		Name:         ts.ClientName,
+		ClientName:   ts.Username,
+		Hosts:        hosts,
+		InspectHosts: inspectHosts,
+		ConnectedAt:  ts.Connected,
+		LastPing:     time.Now(),
 	}
 	sessionID := fmt.Sprintf("%p", ts)
 	if err := s.tunnelUsecase.RegisterTunnel(context.Background(), sessionID, info); err != nil {

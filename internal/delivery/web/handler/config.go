@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	domainConfig "gotunnel/internal/domain/config"
+	domainTunnel "gotunnel/internal/domain/tunnel"
 	"gotunnel/internal/shared/stats"
 	usecaseConfig "gotunnel/internal/usecase/config"
 	usecaseSetting "gotunnel/internal/usecase/setting"
@@ -129,13 +130,7 @@ func (h *Handler) Index(w http.ResponseWriter, r *http.Request) {
 				if role != 1 && !strings.EqualFold(info.ClientName, username) {
 					continue
 				}
-				tunnels = append(tunnels, map[string]any{
-					"TunnelName":  info.Name,
-					"ClientName":  info.ClientName,
-					"Hosts":       strings.Join(info.Hosts, ", "),
-					"ConnectedAt": info.ConnectedAt.Format("01-02-2006 15:04:05"),
-					"LastPing":    info.LastPing.Format("15:04:05"),
-				})
+				tunnels = append(tunnels, formatTunnelForUI(info))
 			}
 		}
 	}
@@ -159,6 +154,34 @@ func (h *Handler) Index(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.dashTmpl.ExecuteTemplate(w, "base", data); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+}
+
+func formatTunnelForUI(info domainTunnel.TunnelInfo) map[string]any {
+	var inspectHosts []string
+	if info.InspectHosts != nil {
+		inspectHosts = info.InspectHosts
+	} else {
+		// Backward-compatible fallback for legacy records without InspectHosts:
+		// exclude private network share entries ("share://...").
+		for _, hst := range info.Hosts {
+			if !strings.HasPrefix(hst, "share://") {
+				inspectHosts = append(inspectHosts, hst)
+			}
+		}
+	}
+	if inspectHosts == nil {
+		inspectHosts = []string{}
+	}
+
+	return map[string]any{
+		"TunnelName":   info.Name,
+		"ClientName":   info.ClientName,
+		"Hosts":        strings.Join(info.Hosts, ", "),
+		"InspectHosts": inspectHosts,
+		"CanInspect":   len(inspectHosts) > 0,
+		"ConnectedAt":  info.ConnectedAt.Format("01-02-2006 15:04:05"),
+		"LastPing":     info.LastPing.Format("15:04:05"),
 	}
 }
 
@@ -187,13 +210,7 @@ func (h *Handler) HandleTunnelStream(w http.ResponseWriter, r *http.Request) {
 					if role != 1 && !strings.EqualFold(info.ClientName, username) {
 						continue
 					}
-					tunnels = append(tunnels, map[string]any{
-						"TunnelName":  info.Name,
-						"ClientName":  info.ClientName,
-						"Hosts":       strings.Join(info.Hosts, ", "),
-						"ConnectedAt": info.ConnectedAt.Format("01-02-2006 15:04:05"),
-						"LastPing":    info.LastPing.Format("15:04:05"),
-					})
+					tunnels = append(tunnels, formatTunnelForUI(info))
 				}
 			}
 		}

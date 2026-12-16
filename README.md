@@ -134,10 +134,10 @@ gotunnel share --allow 192.168.1.0/24 office-lan
 # On your client machine — Proxy mode (SOCKS5 + HTTP on 127.0.0.1:1080, no sudo):
 gotunnel connect office-lan --listen 127.0.0.1:1080
 
-# Or Transparent L3 TUN VPN mode (direct curl/git/browser without proxy setup):
+# Or Transparent L3 TUN VPN mode (default route: 0.0.0.0/0 full exit, no proxy setup):
+sudo gotunnel connect --tun office-lan
+# Or split-tunnel a specific LAN subnet only:
 sudo gotunnel connect --tun --route 192.168.1.0/24 office-lan
-# Full exit node (all LAN + internet traffic):
-sudo gotunnel connect --tun --route 0.0.0.0/0 office-lan
 ```
 
 ### 4. Local Port Forwarding (`gotunnel forward`)

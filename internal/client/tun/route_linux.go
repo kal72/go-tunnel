@@ -24,9 +24,12 @@ func configureOSRoutes(devName string, bypassIPs, routes []string, enableDNS boo
 
 	origGW, origDev := linuxDefaultGateway()
 	var addedBypass []string
-	if origGW != "" {
+	if origGW != "" || origDev != "" {
 		for _, ip := range bypassIPs {
-			args := []string{"route", "replace", ip + "/32", "via", origGW}
+			args := []string{"route", "replace", ip + "/32"}
+			if origGW != "" {
+				args = append(args, "via", origGW)
+			}
 			if origDev != "" {
 				args = append(args, "dev", origDev)
 			}

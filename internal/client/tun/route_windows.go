@@ -25,6 +25,7 @@ func configureOSRoutes(devName string, bypassIPs, routes []string, enableDNS boo
 	var addedBypass []string
 	if origGW != "" {
 		for _, ip := range bypassIPs {
+			_ = exec.Command("route", "delete", ip).Run()
 			if err := exec.Command("route", "add", ip, "mask", "255.255.255.255", origGW).Run(); err == nil {
 				addedBypass = append(addedBypass, ip)
 			}

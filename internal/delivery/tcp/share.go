@@ -227,11 +227,12 @@ func (s *Server) updateShareState(ss *ShareSession) {
 		return
 	}
 	info := domainTunnel.TunnelInfo{
-		Name:        ss.ClientName,
-		ClientName:  ss.Username,
-		Hosts:       []string{"share://" + ss.Name},
-		ConnectedAt: ss.Connected,
-		LastPing:    time.Now(),
+		Name:         ss.ClientName,
+		ClientName:   ss.Username,
+		Hosts:        []string{"share://" + ss.Name},
+		InspectHosts: []string{},
+		ConnectedAt:  ss.Connected,
+		LastPing:     time.Now(),
 	}
 	if err := s.tunnelUsecase.RegisterTunnel(context.Background(), fmt.Sprintf("%p", ss), info); err != nil {
 		s.logger.Error("[share] failed to update share state in store", zap.Error(err))

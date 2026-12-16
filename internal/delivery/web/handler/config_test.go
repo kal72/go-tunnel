@@ -138,3 +138,98 @@ func TestHandler_HandleTunnelStream_RoleFiltering(t *testing.T) {
 	assert.Len(t, parsed, 1)
 	assert.Equal(t, "user1-tunnel", parsed[0]["TunnelName"])
 }
+
+func TestHandler_HandleTunnelStream_InspectEligibility(t *testing.T) {
+	mockUC := new(mockTunnel.MockTunnelUsecase)
+	tunnels := []tunnel.TunnelInfo{
+		{
+			Name:         "http-tunnel",
+			ClientName:   "ADMIN",
+			Hosts:        []string{"web.example.com"},
+			InspectHosts: []string{"web.example.com"},
+			ConnectedAt:  time.Now(),
+			LastPing:     time.Now(),
+		},
+		{
+			Name:         "mixed-tunnel",
+			ClientName:   "ADMIN",
+			Hosts:        []string{"rdp.example.com", "api.example.com"},
+			InspectHosts: []string{"api.example.com"},
+			ConnectedAt:  time.Now(),
+			LastPing:     time.Now(),
+		},
+		{
+			Name:         "tcp-only",
+			ClientName:   "ADMIN",
+			Hosts:        []string{"mc.example.com"},
+			InspectHosts: []string{},
+			ConnectedAt:  time.Now(),
+			LastPing:     time.Now(),
+		},
+		{
+			Name:         "office-lan",
+			ClientName:   "ADMIN",
+			Hosts:        []string{"share://office-lan"},
+			InspectHosts: []string{},
+			ConnectedAt:  time.Now(),
+			LastPing:     time.Now(),
+		},
+		{
+			Name:        "legacy-share",
+			ClientName:  "ADMIN",
+			Hosts:       []string{"share://legacy"},
+			ConnectedAt: time.Now(),
+			LastPing:    time.Now(),
+		},
+	}
+	mockUC.On("ListTunnels", mock.Anything).Return(tunnels, nil)
+
+	ch := make(chan string)
+	close(ch)
+	mockUC.On("SubscribeTunnelEvents", mock.Anything).Return((<-chan string)(ch), nil)
+
+	h := handler.New(webassets.EmbeddedFS, mockUC, nil, nil, "secret", "tunnel.test", "example.com", "gateway.test", false, 3, "v1.0.0", 100, nil)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/tunnels/stream", nil)
+	ctx, cancel := context.WithTimeout(req.Context(), 50*time.Millisecond)
+	defer cancel()
+	ctx = context.WithValue(ctx, handler.UserRoleKey, int16(1))
+	ctx = context.WithValue(ctx, handler.UserNameKey, "ADMIN")
+	req = req.WithContext(ctx)
+
+	w := httptest.NewRecorder()
+	h.HandleTunnelStream(w, req)
+
+	var dataPart string
+	for _, line := range strings.Split(w.Body.String(), "\n") {
+		if strings.HasPrefix(line, "data: ") {
+			dataPart = strings.TrimPrefix(line, "data: ")
+			break
+		}
+	}
+	require.NotEmpty(t, dataPart)
+
+	var parsed []map[string]any
+	require.NoError(t, json.Unmarshal([]byte(dataPart), &parsed))
+	require.Len(t, parsed, 5)
+
+	byName := make(map[string]map[string]any, len(parsed))
+	for _, item := range parsed {
+		byName[item["TunnelName"].(string)] = item
+	}
+
+	assert.Equal(t, true, byName["http-tunnel"]["CanInspect"])
+	assert.Equal(t, []any{"web.example.com"}, byName["http-tunnel"]["InspectHosts"])
+
+	assert.Equal(t, true, byName["mixed-tunnel"]["CanInspect"])
+	assert.Equal(t, []any{"api.example.com"}, byName["mixed-tunnel"]["InspectHosts"])
+
+	assert.Equal(t, false, byName["tcp-only"]["CanInspect"])
+	assert.Empty(t, byName["tcp-only"]["InspectHosts"])
+
+	assert.Equal(t, false, byName["office-lan"]["CanInspect"])
+	assert.Empty(t, byName["office-lan"]["InspectHosts"])
+
+	assert.Equal(t, false, byName["legacy-share"]["CanInspect"])
+	assert.Empty(t, byName["legacy-share"]["InspectHosts"])
+}

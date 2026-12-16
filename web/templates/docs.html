@@ -671,17 +671,17 @@
           <div class="docs-code mb-4">
             <div class="docs-code-head">
               <span>client machine</span>
-              <button type="button" class="docs-copy-btn" @click="copy($el, 'sudo gotunnel connect --tun --route 192.168.1.0/24 office-lan')">Copy</button>
+              <button type="button" class="docs-copy-btn" @click="copy($el, 'sudo gotunnel connect --tun office-lan')">Copy</button>
             </div>
             <pre><span class="docs-comment"># Mode 1: Proxy Mode (zero sudo, auto-detect SOCKS5 + HTTP CONNECT)</span>
 <span class="docs-prompt">$ </span>gotunnel connect office-lan --listen 127.0.0.1:1080
 <span class="docs-prompt">$ </span>curl --socks5-hostname 127.0.0.1:1080 https://erp.office.local
 
-<span class="docs-comment"># Mode 2: Transparent L3 TUN VPN (no proxy config needed — direct curl/git/browser)</span>
-<span class="docs-prompt">$ </span>sudo gotunnel connect --tun --route 192.168.1.0/24 office-lan
+<span class="docs-comment"># Mode 2: Transparent L3 TUN VPN (default route: 0.0.0.0/0 full exit — direct curl/git/browser)</span>
+<span class="docs-prompt">$ </span>sudo gotunnel connect --tun office-lan
 
-<span class="docs-comment"># Full exit node (route all LAN + internet traffic through target host)</span>
-<span class="docs-prompt">$ </span>sudo gotunnel connect --tun --route 0.0.0.0/0 office-lan</pre>
+<span class="docs-comment"># Or split-tunnel a specific LAN subnet only:</span>
+<span class="docs-prompt">$ </span>sudo gotunnel connect --tun --route 192.168.1.0/24 office-lan</pre>
           </div>
 
           <div class="docs-callout docs-callout-success space-y-1.5">
@@ -766,7 +766,7 @@
                   <td class="px-4 py-3">Connect to a shared network via local SOCKS5 + HTTP proxy (<code class="docs-inline-code">127.0.0.1:1080</code>).</td>
                 </tr>
                 <tr class="hover:bg-[#f8fafc]">
-                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">sudo gotunnel connect --tun --route &lt;cidr&gt; &lt;name&gt;</td>
+                  <td class="px-4 py-3 font-mono font-medium text-[#2563eb] whitespace-nowrap">sudo gotunnel connect --tun [--route &lt;cidr&gt;] &lt;name&gt;</td>
                   <td class="px-4 py-3">Connect in transparent L3 TUN VPN mode with automatic remote LAN DNS.</td>
                 </tr>
                 <tr class="hover:bg-[#f8fafc]">
