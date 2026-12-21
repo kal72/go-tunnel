@@ -223,7 +223,7 @@ jobs:
 
   # ================= CROSS-COMPILE CLIENT BINARIES =================
   cross-compile:
-    name: 🌐 Cross-Compile Client (${{ matrix.goos }}/${{ matrix.goarch }})
+    name: 🌐 Cross-Compile Client (${{ matrix.goos }}/${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -233,6 +233,9 @@ jobs:
             goarch: amd64
           - goos: linux
             goarch: arm64
+          - goos: linux
+            goarch: arm
+            goarm: "7"
           - goos: darwin
             goarch: amd64
           - goos: darwin
@@ -249,13 +252,14 @@ jobs:
           go-version-file: 'go.mod'
           cache: true
 
-      - name: Compile Client Binary (${{ matrix.goos }}/${{ matrix.goarch }})
+      - name: Compile Client Binary (${{ matrix.goos }}/${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }})
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
           CGO_ENABLED: 0
         run: |
-          echo "::group::Cross-compiling client for ${{ matrix.goos }}/${{ matrix.goarch }}"
+          echo "::group::Cross-compiling client for ${{ matrix.goos }}/${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }}"
           go build -o /dev/null ./cmd/client/main.go
-          echo "✅ Build succeeded: ${{ matrix.goos }}/${{ matrix.goarch }}"
+          echo "✅ Build succeeded: ${{ matrix.goos }}/${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }}"
           echo "::endgroup::"

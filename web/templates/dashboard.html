@@ -112,14 +112,17 @@
                   </span>
                 </td>
                 <td class="px-6 py-4 text-right w-32 max-w-[130px]">
-                  <button @click="openInspect(t.Hosts ? t.Hosts.split(', ') : [t.TunnelName])"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 rounded-lg border border-indigo-200 dark:border-indigo-500/20 transition-all shadow-sm hover:scale-105 active:scale-95">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.478 0-8.268-2.943-9.542-7z" />
-                    </svg>
-                    Inspect
-                  </button>
+                  <template x-if="t.CanInspect && t.InspectHosts && t.InspectHosts.length > 0">
+                    <button @click="openInspect(t.InspectHosts)"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 rounded-lg border border-indigo-200 dark:border-indigo-500/20 transition-all shadow-sm hover:scale-105 active:scale-95">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.478 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                      Inspect
+                    </button>
+                  </template>
+                  <span x-show="!t.CanInspect || !t.InspectHosts || t.InspectHosts.length === 0" class="text-xs text-gray-400 dark:text-gray-500">&mdash;</span>
                 </td>
               </tr>
             </template>

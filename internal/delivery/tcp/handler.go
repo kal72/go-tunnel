@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -50,6 +51,7 @@ type Server struct {
 	settingUsecase     usecaseSetting.SettingUsecase
 	logger             *zap.Logger
 	hostToSes          map[string]*TunnelSession
+	shareToSes         map[string]*ShareSession
 	limiter            *ratelimit.Limiter
 	dashboardDomain    string
 	wildcardDomain     string
@@ -65,6 +67,7 @@ func NewServerJWT(jwtSecret string, hostRegistry domainTunnel.HostRegistry, serv
 	return &Server{
 		jwtSecret:       []byte(jwtSecret),
 		hostToSes:       map[string]*TunnelSession{},
+		shareToSes:      map[string]*ShareSession{},
 		logger:          logger,
 		hostRegistry:    hostRegistry,
 		dashboardDomain: canonicalHost(serverDomain),
@@ -336,15 +339,23 @@ func (s *Server) updateState(ts *TunnelSession) {
 		return
 	}
 	var hosts []string
+	inspectHosts := []string{}
 	for h := range ts.Hostnames {
 		hosts = append(hosts, h)
+		mode := ts.modeForHost(h)
+		if mode != "tcp" && mode != "minecraft-proxy" {
+			inspectHosts = append(inspectHosts, h)
+		}
 	}
+	sort.Strings(hosts)
+	sort.Strings(inspectHosts)
 	info := domainTunnel.TunnelInfo{
-		Name:        ts.ClientName,
-		ClientName:  ts.Username,
-		Hosts:       hosts,
-		ConnectedAt: ts.Connected,
-		LastPing:    time.Now(),
+		Name:         ts.ClientName,
+		ClientName:   ts.Username,
+		Hosts:        hosts,
+		InspectHosts: inspectHosts,
+		ConnectedAt:  ts.Connected,
+		LastPing:     time.Now(),
 	}
 	sessionID := fmt.Sprintf("%p", ts)
 	if err := s.tunnelUsecase.RegisterTunnel(context.Background(), sessionID, info); err != nil {
@@ -397,6 +408,11 @@ func (s *Server) activeTunnelsForUser(username string) int {
 			uniqueSessions[ts.Session] = struct{}{}
 		}
 	}
+	for _, ss := range s.shareToSes {
+		if ss.Username == username {
+			uniqueSessions[ss.Session] = struct{}{}
+		}
+	}
 	return len(uniqueSessions)
 }
 
@@ -422,8 +438,17 @@ func (s *Server) handleClientConn(conn net.Conn) {
 		return
 	}
 	typ, _ := protocol.GetString(msg, "type")
-	if typ != protocol.MsgTypeRegister {
-		s.logger.Warn("[edge] first msg not register")
+	switch typ {
+	case protocol.MsgTypeRegisterShare:
+		s.handleShareProvider(session, ctrl, msg, ip)
+		return
+	case protocol.MsgTypeConnectShare:
+		s.handleShareConsumer(session, ctrl, msg, ip)
+		return
+	case protocol.MsgTypeRegister:
+		// continue below
+	default:
+		s.logger.Warn("[edge] first msg not register", zap.String("type", typ))
 		_ = session.Close()
 		return
 	}

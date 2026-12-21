@@ -13,12 +13,12 @@
           </span>
         </div>
         <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
-          Get the `gotunnel` client CLI binary for your operating system. Place the binary in your PATH to easily run it
-          from anywhere.
+          Download the native <strong>GoTunnel Desktop</strong> installer for macOS, Linux, or Windows to manage
+          tunnels, TCP port forwards, and private LAN VPN from one lightweight app.
         </p>
       </div>
 
-      <!-- OS Cards -->
+      <!-- OS Installer Cards -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
         <!-- Apple / macOS -->
@@ -34,23 +34,23 @@
           <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">macOS</h3>
           <p
             class="text-xs text-gray-500 dark:text-gray-400 mb-6 font-mono bg-gray-50 dark:bg-slate-900/50 p-2 rounded truncate border border-gray-100 dark:border-slate-700">
-            gotunnel-darwin-{arch}</p>
+            GoTunnel-macos-{arch}.dmg</p>
           <div class="mt-auto space-y-2">
-            <a href="/dl/gotunnel-darwin-amd64" target="_blank"
+            <a href="/dl/GoTunnel-macos-arm64.dmg" download
               class="w-full inline-flex justify-center items-center gap-2 rounded-lg bg-gray-900 dark:bg-white px-4 py-2 text-sm font-semibold text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              Download for Intel
+              Apple Silicon (.dmg)
             </a>
-            <a href="/dl/gotunnel-darwin-arm64" target="_blank"
+            <a href="/dl/GoTunnel-macos-amd64.dmg" download
               class="w-full inline-flex justify-center items-center gap-2 rounded-lg bg-gray-100 dark:bg-slate-700 px-4 py-2 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-slate-600 transition-colors shadow-sm focus:outline-none">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              Download for Apple Silicon
+              Intel Mac (.dmg)
             </a>
           </div>
         </div>
@@ -68,23 +68,31 @@
           <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Linux</h3>
           <p
             class="text-xs text-gray-500 dark:text-gray-400 mb-6 font-mono bg-orange-50 dark:bg-slate-900/50 p-2 rounded truncate border border-orange-100 dark:border-slate-700">
-            gotunnel-linux-{arch}</p>
+            .AppImage / .deb installer</p>
           <div class="mt-auto space-y-2">
-            <a href="/dl/gotunnel-linux-amd64" target="_blank"
+            <a href="/dl/GoTunnel-linux-amd64.AppImage" download
               class="w-full inline-flex justify-center items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-600 focus:ring-offset-2">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              Download for x64
+              x64 AppImage
             </a>
-            <a href="/dl/gotunnel-linux-arm64" target="_blank"
+            <a href="/dl/GoTunnel-linux-amd64.deb" download
               class="w-full inline-flex justify-center items-center gap-2 rounded-lg bg-orange-100 dark:bg-orange-900/30 px-4 py-2 text-sm font-semibold text-orange-800 dark:text-orange-200 hover:bg-orange-200 dark:hover:bg-orange-800/50 transition-colors shadow-sm focus:outline-none">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              Download for ARM64
+              x64 Debian / Ubuntu (.deb)
+            </a>
+            <a href="/dl/GoTunnel-linux-arm64.deb" download
+              class="w-full inline-flex justify-center items-center gap-2 rounded-lg bg-orange-100 dark:bg-orange-900/30 px-4 py-2 text-sm font-semibold text-orange-800 dark:text-orange-200 hover:bg-orange-200 dark:hover:bg-orange-800/50 transition-colors shadow-sm focus:outline-none">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              ARM64 (.deb)
             </a>
           </div>
         </div>
@@ -102,23 +110,48 @@
           <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Windows</h3>
           <p
             class="text-xs text-gray-500 dark:text-gray-400 mb-6 font-mono bg-blue-50 dark:bg-slate-900/50 p-2 rounded truncate border border-blue-100 dark:border-slate-700">
-            gotunnel-windows-amd64.exe</p>
-          <div class="mt-auto">
-            <a href="/dl/gotunnel-windows-amd64.exe" target="_blank"
+            GoTunnel-windows-amd64-setup.exe</p>
+          <div class="mt-auto space-y-2">
+            <a href="/dl/GoTunnel-windows-amd64-setup.exe" download
               class="w-full inline-flex justify-center items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              Download for Windows
+              Download Installer (.exe)
             </a>
+            <p class="text-[11px] text-center text-gray-400 dark:text-gray-500">
+              Includes WebView2 check &amp; <code class="font-mono">wintun.dll</code>
+            </p>
           </div>
         </div>
 
       </div>
-      <!-- Quick Install via Curl -->
+
+      <!-- Installation Guide -->
+      <div class="mt-12 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-xl p-6">
+        <div class="flex gap-4">
+          <div class="shrink-0">
+            <svg class="h-6 w-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h4 class="text-sm font-semibold text-blue-900 dark:text-blue-200">How to install the Desktop Client</h4>
+            <div class="mt-2 text-sm text-blue-700 dark:text-blue-300 space-y-2">
+              <p><strong>macOS (.dmg):</strong> Open the downloaded <code class="bg-white/50 dark:bg-black/20 px-1.5 py-0.5 rounded font-mono text-xs">.dmg</code> file, drag <strong>GoTunnel.app</strong> into the <strong>Applications</strong> folder, then launch it from Spotlight or Launchpad.</p>
+              <p><strong>Linux (.AppImage / .deb):</strong> For Debian/Ubuntu run <code class="bg-white/50 dark:bg-black/20 px-1.5 py-0.5 rounded font-mono text-xs">sudo dpkg -i GoTunnel-linux-*.deb</code>. For AppImage run <code class="bg-white/50 dark:bg-black/20 px-1.5 py-0.5 rounded font-mono text-xs">chmod +x GoTunnel-linux-amd64.AppImage &amp;&amp; ./GoTunnel-linux-amd64.AppImage</code>.</p>
+              <p><strong>Windows (.exe):</strong> Run <code class="bg-white/50 dark:bg-black/20 px-1.5 py-0.5 rounded font-mono text-xs">GoTunnel-windows-amd64-setup.exe</code> and follow the setup wizard (automatically installs Start Menu shortcuts and <code class="font-mono text-xs">wintun.dll</code>).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional CLI Quick Install -->
       <div class="mt-12">
-        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Quick Install via Terminal</h3>
+        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Headless / Server CLI Install (Optional)</h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-5">Prefer the terminal binary for servers, Raspberry Pi, or CI/CD? Install the CLI agent directly:</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <!-- Linux / macOS -->
           <div class="bg-gray-50 dark:bg-slate-800/50 rounded-xl p-5 border border-gray-200 dark:border-slate-700">
@@ -146,30 +179,6 @@
             <code
               class="block w-full bg-white dark:bg-slate-900 p-4 rounded-lg text-sm font-mono text-gray-800 dark:text-gray-300 border border-gray-200 dark:border-slate-700 break-all select-all shadow-sm"
               x-text="'curl -fsSL ' + window.location.origin + '/dl/install.cmd -o install.cmd && install.cmd && del install.cmd'"></code>
-          </div>
-        </div>
-      </div>
-      <!-- Instruction block -->
-      <div class="mt-12 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-xl p-6">
-        <div class="flex gap-4">
-          <div class="shrink-0">
-            <svg class="h-6 w-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <div>
-            <h4 class="text-sm font-semibold text-blue-900 dark:text-blue-200">How to use the client</h4>
-            <div class="mt-2 text-sm text-blue-700 dark:text-blue-300 space-y-2">
-              <p>1. Download the binary for your operating system.</p>
-              <p>2. Make it executable (macOS/Linux): <code
-                  class="bg-white/50 dark:bg-black/20 px-1.5 py-0.5 rounded font-mono text-xs">chmod +x gotunnel-*</code>
-              </p>
-              <p>3. Rename it to `gotunnel` or place it in your path.</p>
-              <p>4. Run <code
-                  class="bg-white/50 dark:bg-black/20 px-1.5 py-0.5 rounded font-mono text-xs">gotunnel login</code> to
-                authenticate.</p>
-            </div>
           </div>
         </div>
       </div>

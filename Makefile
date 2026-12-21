@@ -1,4 +1,4 @@
-.PHONY: all build test generate run-server run-webui podman-build podman-run podman-stop clean migrate-up migrate-down
+.PHONY: all build test generate run-server run-webui desktop-dev build-desktop build-desktop-installers podman-build podman-run podman-stop clean migrate-up migrate-down
 
 # Go parameters
 GOCMD=go
@@ -50,7 +50,14 @@ build-clients:
 	GOOS=darwin GOARCH=arm64 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-darwin-arm64 ./cmd/client/main.go
 	GOOS=linux GOARCH=amd64 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-linux-amd64 ./cmd/client/main.go
 	GOOS=linux GOARCH=arm64 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-linux-arm64 ./cmd/client/main.go
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-linux-arm ./cmd/client/main.go
 	GOOS=windows GOARCH=amd64 $(GOBUILD) -ldflags="-X main.ServerURL=$(SERVER_URL) -X main.version=$(VERSION)" -o ./downloads/gotunnel-windows-amd64.exe ./cmd/client/main.go
+	@if [ ! -f ./downloads/wintun.dll ]; then \
+		echo "Downloading official wintun.dll (amd64) for Windows TUN mode..."; \
+		(curl -fsSL https://www.wintun.net/builds/wintun-0.14.1.zip -o /tmp/wintun.zip \
+		&& unzip -p /tmp/wintun.zip wintun/bin/amd64/wintun.dll > ./downloads/wintun.dll \
+		&& rm -f /tmp/wintun.zip) || echo "[Warning] Could not download wintun.dll; Windows --tun mode will require manual wintun.dll"; \
+	fi
 
 test:
 	@echo "Running unit tests..."
@@ -75,6 +82,18 @@ run-webui:
 run-proxy:
 	@echo "Starting proxy..."
 	$(GOCMD) run ./cmd/proxy/main.go
+
+desktop-dev:
+	@echo "Starting GoTunnel Desktop (Wails dev)..."
+	cd cmd/desktop && wails dev
+
+build-desktop:
+	@echo "Building GoTunnel Desktop app..."
+	cd cmd/desktop && wails build
+
+build-desktop-installers:
+	@echo "Building GoTunnel Desktop GUI installers to ./downloads..."
+	VERSION=$(VERSION) ./scripts/desktop/build-all-installers.sh
 
 # Podman Targets
 deploy: podman-stop podman-build podman-run

@@ -110,7 +110,7 @@ func NewProxy(env *config.ServerConfig, domainStore domainTunnel.DomainStore, ho
 
 	cert.WrapWithWildcardCert(tlsCfg, env.WildcardDomain, env.WildcardCertPath, env.WildcardKeyPath)
 
-	if len(tlsCfg.Certificates) == 0 && tlsCfg.GetCertificate == nil {
+	if p.acmeManager == nil && len(tlsCfg.Certificates) == 0 {
 		log.Println("[proxy] Dev Mode / Fallback: Generating self-signed certificate.")
 		fallback, err := cert.GenerateSelfSignedCert(env.GatewayDomain + "," + env.TunnelDomain + "," + env.WebUIDomain + ",localhost,127.0.0.1")
 		if err == nil {
@@ -268,7 +268,7 @@ func (p *ProxyServer) handleConnection(conn net.Conn) {
 		}
 
 		// Not TLS and not Minecraft, let HTTPS server handle it to throw error.
-		tlsConn := tls.Server(bConn, p.httpSrv.TLSConfig)
+		tlsConn := tls.Server(mcConn, p.httpSrv.TLSConfig)
 		p.chanLn.SendConn(tlsConn)
 		return
 	}

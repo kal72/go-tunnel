@@ -112,7 +112,8 @@ func peekSNI(conn net.Conn) (string, net.Conn, error) {
 		pos += extLen
 	}
 
-	return "", &bufferedConn{Conn: conn, buf: fullBuf}, errors.New("SNI not found")
+	// Valid TLS ClientHello without an SNI extension (e.g. connecting by IP like 127.0.0.1).
+	return "", &bufferedConn{Conn: conn, buf: fullBuf}, nil
 }
 
 // peekMinecraft reads from the connection just enough to check if it's a Minecraft

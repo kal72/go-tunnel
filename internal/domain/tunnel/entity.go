@@ -8,11 +8,12 @@ import (
 
 // TunnelInfo represents an active tunnel session's metadata.
 type TunnelInfo struct {
-	ConnectedAt time.Time `json:"connected_at"`
-	LastPing    time.Time `json:"last_ping"`
-	Name        string    `json:"name"`
-	ClientName  string    `json:"client_name"`
-	Hosts       []string  `json:"hosts"`
+	ConnectedAt  time.Time `json:"connected_at"`
+	LastPing     time.Time `json:"last_ping"`
+	Name         string    `json:"name"`
+	ClientName   string    `json:"client_name"`
+	Hosts        []string  `json:"hosts"`
+	InspectHosts []string  `json:"inspect_hosts"`
 }
 
 type Domain struct {
