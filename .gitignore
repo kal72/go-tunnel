@@ -33,5 +33,18 @@ config.yaml
 .DS_Store
 *.bak
 
+#logs
+*.log
+*.logs
+*.log.*
+
 tmp
 downloads
+
+# Desktop GUI build outputs
+cmd/desktop/frontend/node_modules/
+cmd/desktop/frontend/dist/
+cmd/desktop/frontend/wailsjs/
+cmd/desktop/build/bin/
+cmd/desktop/build/darwin/
+cmd/desktop/build/windows/

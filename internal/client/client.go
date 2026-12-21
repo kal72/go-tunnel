@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/yamux"
@@ -19,14 +20,54 @@ import (
 	"go.uber.org/zap/zapcore"
 
 	clientconfig "gotunnel/internal/client/config"
+	"gotunnel/internal/shared/netutil"
 	"gotunnel/internal/shared/protocol"
 )
 
+// StatusHandler receives lifecycle state transitions from client agents.
+// Common states are: "connecting", "connected", "reconnecting", "stopped", "error".
+type StatusHandler func(state, detail string)
+
 type Client struct {
-	cfg    *clientconfig.TunnelClientConfig
-	logger *zap.Logger
-	routes map[string]string // hostname -> target
-	modes  map[string]string
+	cfg      *clientconfig.TunnelClientConfig
+	mu       sync.RWMutex
+	logger   *zap.Logger
+	onStatus StatusHandler
+	routes   map[string]string // hostname -> target
+	modes    map[string]string
+}
+
+// SetLogger overrides the logger used by the client agent.
+func (c *Client) SetLogger(l *zap.Logger) {
+	if l == nil {
+		return
+	}
+	c.mu.Lock()
+	c.logger = l
+	c.mu.Unlock()
+}
+
+// SetStatusHandler registers a callback invoked on lifecycle state changes.
+func (c *Client) SetStatusHandler(fn StatusHandler) {
+	c.mu.Lock()
+	c.onStatus = fn
+	c.mu.Unlock()
+}
+
+func (c *Client) getLogger() *zap.Logger {
+	c.mu.RLock()
+	l := c.logger
+	c.mu.RUnlock()
+	return l
+}
+
+func (c *Client) emitStatus(state, detail string) {
+	c.mu.RLock()
+	fn := c.onStatus
+	c.mu.RUnlock()
+	if fn != nil {
+		fn(state, detail)
+	}
 }
 
 func NewClient(cfg *clientconfig.TunnelClientConfig) *Client {
@@ -53,13 +94,34 @@ func NewClient(cfg *clientconfig.TunnelClientConfig) *Client {
 }
 
 func (c *Client) RunForever() {
+	c.Run(context.Background())
+}
+
+// Run keeps the tunnel connected until ctx is cancelled, applying jittered
+// exponential backoff on transient failures.
+func (c *Client) Run(ctx context.Context) {
 	backoff := 1 * time.Second
 	maxBackoff := 30 * time.Second
 
 	for {
+		if ctx.Err() != nil {
+			c.emitStatus("stopped", "")
+			return
+		}
+
 		start := time.Now()
-		if err := c.runOnce(); err != nil {
-			c.logger.Error("[agent] tunnel error", zap.Error(err))
+		if err := c.runOnce(ctx); err != nil {
+			if ctx.Err() != nil {
+				c.emitStatus("stopped", "")
+				return
+			}
+			c.getLogger().Error("[agent] tunnel error", zap.Error(err))
+			c.emitStatus("error", err.Error())
+		}
+
+		if ctx.Err() != nil {
+			c.emitStatus("stopped", "")
+			return
 		}
 
 		if time.Since(start) > 30*time.Second {
@@ -70,8 +132,17 @@ func (c *Client) RunForever() {
 		jitter := time.Duration(n.Int64())
 		sleepDuration := backoff + jitter
 
-		c.logger.Info("[agent] reconnecting after backoff", zap.Duration("sleep", sleepDuration))
-		time.Sleep(sleepDuration)
+		c.getLogger().Info("[agent] reconnecting after backoff", zap.Duration("sleep", sleepDuration))
+		c.emitStatus("reconnecting", fmt.Sprintf("retrying in %s", sleepDuration.Round(time.Millisecond)))
+
+		timer := time.NewTimer(sleepDuration)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			c.emitStatus("stopped", "")
+			return
+		case <-timer.C:
+		}
 
 		backoff *= 2
 		if backoff > maxBackoff {
@@ -80,7 +151,7 @@ func (c *Client) RunForever() {
 	}
 }
 
-func (c *Client) runOnce() error {
+func (c *Client) runOnce(ctx context.Context) error {
 	// ServerName must match the public tunnel endpoint (SERVER_DOMAIN) so the
 	// server-side HostPolicy allows the TLS handshake before routes register.
 	serverName := hostOnly(c.cfg.TunnelAddr)
@@ -91,7 +162,8 @@ func (c *Client) runOnce() error {
 		ServerName: serverName,
 	}
 
-	c.logger.Info("[agent] connecting to", zap.String("server", c.cfg.TunnelAddr))
+	c.getLogger().Info("[agent] connecting to", zap.String("server", c.cfg.TunnelAddr))
+	c.emitStatus("connecting", c.cfg.TunnelAddr)
 
 	dialAddr := c.cfg.TunnelAddr
 	if !strings.Contains(dialAddr, ":") {
@@ -104,16 +176,30 @@ func (c *Client) runOnce() error {
 		},
 		Config: tlsCfg,
 	}
-	conn, err := dialer.DialContext(context.Background(), "tcp", dialAddr)
+	conn, err := dialer.DialContext(ctx, "tcp", dialAddr)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = conn.Close() }()
 
-	sess, err := yamux.Client(conn, nil)
+	netutil.SetTCPNoDelay(conn)
+	sess, err := yamux.Client(conn, netutil.YamuxConfig())
 	if err != nil {
 		return err
 	}
+	defer func() { _ = sess.Close() }()
+
+	// Close the Yamux session promptly when the caller cancels ctx.
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		defer func() { _ = recover() }()
+		select {
+		case <-ctx.Done():
+			_ = sess.Close()
+		case <-done:
+		}
+	}()
 
 	// Control stream
 	ctrl, err := sess.OpenStream()
@@ -142,14 +228,18 @@ func (c *Client) runOnce() error {
 	if ok, _ := ack["ok"].(bool); !ok {
 		return fmt.Errorf("register rejected: %v", ack["error"])
 	}
-	c.logger.Info("registered routes", zap.Any("routes", c.routes))
+	c.getLogger().Info("registered routes", zap.Any("routes", c.routes))
+	c.emitStatus("connected", c.cfg.TunnelAddr)
 
 	// Heartbeat: baca ping → balas pong
 	go func() {
+		defer func() { _ = recover() }()
 		for {
 			m, err := protocol.ReadJSON(ctrl)
 			if err != nil {
-				c.logger.Error("[agent] ctrl read", zap.Error(err))
+				if ctx.Err() == nil {
+					c.getLogger().Error("[agent] ctrl read", zap.Error(err))
+				}
 				_ = sess.Close()
 				return
 			}
@@ -166,7 +256,10 @@ func (c *Client) runOnce() error {
 		if err != nil {
 			return err
 		}
-		go c.handleDataStream(s)
+		go func(st *yamux.Stream) {
+			defer func() { _ = recover() }()
+			c.handleDataStream(st)
+		}(s)
 	}
 }
 
@@ -187,7 +280,7 @@ func (c *Client) handleDataStream(stream *yamux.Stream) {
 	}
 
 	mode := c.modes[hostname]
-	if mode == "tcp" {
+	if mode == "tcp" || mode == "minecraft-proxy" {
 		c.handleTCPStream(stream, target)
 		return
 	}
@@ -284,7 +377,15 @@ func hostOnly(addr string) string {
 	return addr
 }
 
+func formatTarget(target string) string {
+	if !strings.Contains(target, ":") && target != "" {
+		return "127.0.0.1:" + target
+	}
+	return target
+}
+
 func (c *Client) handleTCPStream(stream *yamux.Stream, target string) {
+	target = formatTarget(target)
 	dialer := &net.Dialer{Timeout: 30 * time.Second}
 	local, err := dialer.DialContext(context.Background(), "tcp", target)
 	if err != nil {
@@ -293,17 +394,17 @@ func (c *Client) handleTCPStream(stream *yamux.Stream, target string) {
 	}
 	defer func() { _ = local.Close() }()
 
-	bufA := make([]byte, 32*1024)
-	bufB := make([]byte, 32*1024)
+	netutil.SetTCPNoDelay(local)
 
 	go func() {
-		_, _ = io.CopyBuffer(local, stream, bufA)
+		_, _ = netutil.CopyBuffer(local, stream)
 		_ = local.Close()
 	}()
-	_, _ = io.CopyBuffer(stream, local, bufB)
+	_, _ = netutil.CopyBuffer(stream, local)
 }
 
 func (c *Client) handleHTTPStream(stream *yamux.Stream, target string) {
+	target = formatTarget(target)
 	dialer := &net.Dialer{Timeout: 30 * time.Second}
 	local, err := dialer.DialContext(context.Background(), "tcp", target)
 	if err != nil {
@@ -313,12 +414,11 @@ func (c *Client) handleHTTPStream(stream *yamux.Stream, target string) {
 	}
 	defer func() { _ = local.Close() }()
 
-	bufA := make([]byte, 32*1024)
-	bufB := make([]byte, 32*1024)
+	netutil.SetTCPNoDelay(local)
 
 	go func() {
-		_, _ = io.CopyBuffer(local, stream, bufA)
+		_, _ = netutil.CopyBuffer(local, stream)
 		_ = local.Close()
 	}()
-	_, _ = io.CopyBuffer(stream, local, bufB)
+	_, _ = netutil.CopyBuffer(stream, local)
 }

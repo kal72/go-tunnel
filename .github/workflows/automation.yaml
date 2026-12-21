@@ -32,7 +32,7 @@ jobs:
           echo "::group::Running Unit Tests & Race Detector"
           set -o pipefail
           go test -v -race -timeout 5m -coverprofile=coverage.out \
-            $(go list ./internal/infrastructure... ./internal/usecase... ./internal/delivery... | grep -v "/mocks") \
+            $(go list ./internal/... | grep -v "/mocks") \
             2>&1 | tee test_output.log
           echo "::endgroup::"
 
@@ -60,19 +60,23 @@ jobs:
           echo "| Status | Package | Coverage |" >> $SUMMARY_FILE
           echo "| :---: | :--- | :---: |" >> $SUMMARY_FILE
 
-          # Parse package results: lines matching "ok" or "FAIL" from go test -v output
+          # Parse package results: lines matching "ok", "FAIL", or "?" from go test -v output
           # Format: "ok  <pkg>  <duration>  coverage: X% of statements"
           # Format: "FAIL  <pkg>  <duration>"
-          grep -E "^(ok|FAIL)[[:space:]]" test_output.log | while read -r line; do
+          # Format: "?   <pkg>  [no test files]"
+          grep -E "^(ok|FAIL|\?)[[:space:]]" test_output.log | while read -r line; do
             STATUS_RAW=$(echo "$line" | awk '{print $1}')
             PKG=$(echo "$line" | awk '{print $2}' | sed 's|gotunnel/internal/||')
             COV=$(echo "$line" | sed -n 's/.*coverage: \([0-9.]*%\) of statements.*/\1/p')
             if [ "$STATUS_RAW" = "ok" ]; then
               STATUS="✅"
               COV_CELL="${COV:--}"
-            else
+            elif [ "$STATUS_RAW" = "FAIL" ]; then
               STATUS="❌"
               COV_CELL="${COV:--}"
+            else
+              STATUS="⚪"
+              COV_CELL="no tests"
             fi
             echo "| $STATUS | \`$PKG\` | $COV_CELL |" >> $SUMMARY_FILE
           done
@@ -183,7 +187,7 @@ jobs:
       - name: Run GolangCI-Lint Action
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.12
+          version: latest
           args: --timeout=5m
 
       - name: Write Step Summary
@@ -219,7 +223,7 @@ jobs:
 
   # ================= CROSS-COMPILE CLIENT BINARIES =================
   cross-compile:
-    name: 🌐 Cross-Compile Client (${{ matrix.goos }}/${{ matrix.goarch }})
+    name: 🌐 Cross-Compile Client (${{ matrix.goos }}/${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -229,6 +233,9 @@ jobs:
             goarch: amd64
           - goos: linux
             goarch: arm64
+          - goos: linux
+            goarch: arm
+            goarm: "7"
           - goos: darwin
             goarch: amd64
           - goos: darwin
@@ -245,13 +252,14 @@ jobs:
           go-version-file: 'go.mod'
           cache: true
 
-      - name: Compile Client Binary (${{ matrix.goos }}/${{ matrix.goarch }})
+      - name: Compile Client Binary (${{ matrix.goos }}/${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }})
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
           CGO_ENABLED: 0
         run: |
-          echo "::group::Cross-compiling client for ${{ matrix.goos }}/${{ matrix.goarch }}"
+          echo "::group::Cross-compiling client for ${{ matrix.goos }}/${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }}"
           go build -o /dev/null ./cmd/client/main.go
-          echo "✅ Build succeeded: ${{ matrix.goos }}/${{ matrix.goarch }}"
+          echo "✅ Build succeeded: ${{ matrix.goos }}/${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }}"
           echo "::endgroup::"

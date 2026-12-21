@@ -27,9 +27,10 @@ const (
 	CSRFTokenKey contextKey = "csrf_token"
 )
 
-// AuthHandler handles login and session management.
+// AuthHandler handles login, landing page, and session management.
 type AuthHandler struct {
 	tmpl        *template.Template
+	landingHTML []byte
 	authUsecase usecaseUser.AuthUsecase
 }
 
@@ -38,10 +39,29 @@ func NewAuth(fs embed.FS, authUsecase usecaseUser.AuthUsecase) *AuthHandler {
 		"templates/base.html",
 		"templates/login.html",
 	))
+	landingHTML, _ := fs.ReadFile("static/index.html")
 	return &AuthHandler{
 		tmpl:        tmpl,
+		landingHTML: landingHTML,
 		authUsecase: authUsecase,
 	}
+}
+
+// LandingPage renders the public landing page, or redirects to /dashboard if already authenticated.
+func (h *AuthHandler) LandingPage(w http.ResponseWriter, r *http.Request) {
+	if cookie, err := r.Cookie(jwtCookieName); err == nil && cookie.Value != "" && h.authUsecase != nil {
+		if _, verifyErr := h.authUsecase.VerifyToken(r.Context(), cookie.Value); verifyErr == nil {
+			http.Redirect(w, r, "/dashboard", http.StatusFound)
+			return
+		}
+	}
+	if len(h.landingHTML) == 0 {
+		http.Redirect(w, r, "/login", http.StatusFound)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(h.landingHTML)
 }
 
 func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +95,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteStrictMode,
 	})
 
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/dashboard", http.StatusSeeOther)
 }
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {

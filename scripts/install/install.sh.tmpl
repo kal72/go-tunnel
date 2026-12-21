@@ -6,14 +6,21 @@ DL_URL="{{DL_URL}}"
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
 ARCH="$(uname -m)"
 
-if [ "$ARCH" = "x86_64" ]; then
-    ARCH="amd64"
-elif [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then
-    ARCH="arm64"
-else
-    echo "Unsupported architecture: $ARCH"
-    exit 1
-fi
+case "$ARCH" in
+    x86_64|amd64)
+        ARCH="amd64"
+        ;;
+    aarch64|arm64)
+        ARCH="arm64"
+        ;;
+    armv7l|armv7|armv7*|armhf|armv8l)
+        ARCH="arm"
+        ;;
+    *)
+        echo "Unsupported architecture: $ARCH"
+        exit 1
+        ;;
+esac
 
 if [ "$OS" = "darwin" ]; then
     OS="darwin"
@@ -21,6 +28,11 @@ elif [ "$OS" = "linux" ]; then
     OS="linux"
 else
     echo "Unsupported OS: $OS"
+    exit 1
+fi
+
+if [ "$ARCH" = "arm" ] && [ "$OS" != "linux" ]; then
+    echo "Unsupported OS/architecture combination: ${OS}/${ARCH}"
     exit 1
 fi
 

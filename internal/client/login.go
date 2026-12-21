@@ -107,13 +107,28 @@ func Login(serverURL, username, password string) error {
 		return fmt.Errorf("failed to decode response: %w", err)
 	}
 
+	if err := SaveToken(res.Token); err != nil {
+		return err
+	}
+
+	fmt.Printf("Login successful.\n")
+	return nil
+}
+
+// SaveToken encrypts and persists an authentication token (JWT or gtk_ API key)
+// to the shared ~/.gotunnel/credentials.json file used by both CLI and desktop GUI.
+func SaveToken(token string) error {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return errors.New("token must not be empty")
+	}
+
 	credPath, err := GetCredentialsPath()
 	if err != nil {
 		return fmt.Errorf("failed to get credentials path: %w", err)
 	}
 
-	creds := Credentials(res)
-
+	creds := Credentials{Token: token}
 	b, err := json.Marshal(creds)
 	if err != nil {
 		return fmt.Errorf("failed to encode credentials: %w", err)
@@ -128,12 +143,10 @@ func Login(serverURL, username, password string) error {
 		return fmt.Errorf("failed to save credentials: %w", err)
 	}
 
-	// Cleanup old token file if it exists
+	// Cleanup old plaintext token file if it exists.
 	home, _ := os.UserHomeDir()
 	oldTokenPath := filepath.Join(home, ".gotunnel", "token")
 	_ = os.Remove(oldTokenPath)
-
-	fmt.Printf("Login successful.\n")
 	return nil
 }
 
