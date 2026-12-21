@@ -14,11 +14,13 @@ type ListConfigsResponse []struct {
 	Name string `json:"name"`
 }
 
-func ListConfigs(serverURL, token string) error {
+// FetchConfigNames returns the names of all remote configurations accessible by token.
+// When token is empty, stored credentials are used.
+func FetchConfigNames(serverURL, token string) ([]string, error) {
 	if token == "" {
 		creds, err := ReadCredentials()
 		if err != nil {
-			return err
+			return nil, err
 		}
 		token = creds.Token
 	}
@@ -26,31 +28,47 @@ func ListConfigs(serverURL, token string) error {
 	endpoint := serverURL + "/api/cli/configs"
 	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, endpoint, http.NoBody)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("failed to fetch configs: %w", err)
+		return nil, fmt.Errorf("failed to fetch configs: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	if resp.StatusCode == http.StatusUnauthorized {
+		return nil, fmt.Errorf("unauthorized: invalid or expired token")
+	}
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("server returned status %d", resp.StatusCode)
+		return nil, fmt.Errorf("server returned status %d", resp.StatusCode)
 	}
 
 	var configs ListConfigsResponse
 	if err := json.NewDecoder(resp.Body).Decode(&configs); err != nil {
-		return fmt.Errorf("failed to decode response: %w", err)
+		return nil, fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	names := make([]string, 0, len(configs))
+	for _, c := range configs {
+		names = append(names, c.Name)
+	}
+	return names, nil
+}
+
+func ListConfigs(serverURL, token string) error {
+	names, err := FetchConfigNames(serverURL, token)
+	if err != nil {
+		return err
 	}
 
 	fmt.Println("Available configurations:")
-	if len(configs) == 0 {
+	if len(names) == 0 {
 		fmt.Println("  (none)")
 	} else {
-		for _, c := range configs {
-			fmt.Printf("  - %s\n", c.Name)
+		for _, name := range names {
+			fmt.Printf("  - %s\n", name)
 		}
 	}
 

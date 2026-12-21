@@ -41,10 +41,44 @@ type ConnectConfig struct {
 type ConnectAgent struct {
 	cfg       *ConnectConfig
 	logger    *zap.Logger
+	onStatus  StatusHandler
 	mu        sync.RWMutex
 	session   *yamux.Session
-	dialAddrs []string // pre-resolved ip:port targets for TUN mode to avoid DNS deadlock on reconnect
+	dialAddrs []string                                       // pre-resolved ip:port targets for TUN mode to avoid DNS deadlock on reconnect
 	dialFunc  func(target string) (io.ReadWriteCloser, error) // optional override for tests
+}
+
+// SetLogger overrides the logger used by the connect agent.
+func (c *ConnectAgent) SetLogger(l *zap.Logger) {
+	if l == nil {
+		return
+	}
+	c.mu.Lock()
+	c.logger = l
+	c.mu.Unlock()
+}
+
+// SetStatusHandler registers a callback invoked on lifecycle state changes.
+func (c *ConnectAgent) SetStatusHandler(fn StatusHandler) {
+	c.mu.Lock()
+	c.onStatus = fn
+	c.mu.Unlock()
+}
+
+func (c *ConnectAgent) getLogger() *zap.Logger {
+	c.mu.RLock()
+	l := c.logger
+	c.mu.RUnlock()
+	return l
+}
+
+func (c *ConnectAgent) emitStatus(state, detail string) {
+	c.mu.RLock()
+	fn := c.onStatus
+	c.mu.RUnlock()
+	if fn != nil {
+		fn(state, detail)
+	}
 }
 
 // NewConnectAgent creates a new ConnectAgent.
@@ -80,19 +114,22 @@ func (c *ConnectAgent) Run(ctx context.Context) error {
 
 	ln, err := net.Listen("tcp", c.cfg.ListenAddr)
 	if err != nil {
+		c.emitStatus("error", err.Error())
 		return fmt.Errorf("listen local proxy %s: %w", c.cfg.ListenAddr, err)
 	}
 	defer func() { _ = ln.Close() }()
 
 	go func() {
+		defer func() { _ = recover() }()
 		<-ctx.Done()
 		_ = ln.Close()
 	}()
 
-	c.logger.Info("[connect] local SOCKS5/HTTP proxy listening",
+	c.getLogger().Info("[connect] local SOCKS5/HTTP proxy listening",
 		zap.String("listen", c.cfg.ListenAddr),
 		zap.String("share", c.cfg.ShareName),
 	)
+	c.emitStatus("connecting", c.cfg.ListenAddr)
 
 	go func() {
 		defer func() { _ = recover() }()
@@ -103,9 +140,10 @@ func (c *ConnectAgent) Run(ctx context.Context) error {
 		conn, err := ln.Accept()
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
+				c.emitStatus("stopped", "")
 				return nil
 			}
-			c.logger.Warn("[connect] accept error", zap.Error(err))
+			c.getLogger().Warn("[connect] accept error", zap.Error(err))
 			continue
 		}
 		go func(localConn net.Conn) {
@@ -161,9 +199,11 @@ func (c *ConnectAgent) maintainSession(ctx context.Context) {
 		start := time.Now()
 		if err := c.connectOnce(ctx); err != nil {
 			if ctx.Err() != nil {
+				c.emitStatus("stopped", "")
 				return
 			}
-			c.logger.Error("[connect] tunnel error", zap.Error(err))
+			c.getLogger().Error("[connect] tunnel error", zap.Error(err))
+			c.emitStatus("error", err.Error())
 		}
 		if time.Since(start) > 30*time.Second {
 			backoff = 1 * time.Second
@@ -173,7 +213,8 @@ func (c *ConnectAgent) maintainSession(ctx context.Context) {
 		jitter := time.Duration(n.Int64())
 		sleepDuration := backoff + jitter
 
-		c.logger.Info("[connect] reconnecting after backoff", zap.Duration("sleep", sleepDuration))
+		c.getLogger().Info("[connect] reconnecting after backoff", zap.Duration("sleep", sleepDuration))
+		c.emitStatus("reconnecting", fmt.Sprintf("retrying in %s", sleepDuration.Round(time.Millisecond)))
 		select {
 		case <-ctx.Done():
 			return
@@ -239,7 +280,8 @@ func (c *ConnectAgent) connectOnce(ctx context.Context) error {
 	}
 
 	c.setSession(sess)
-	c.logger.Info("[connect] connected to share", zap.String("share", c.cfg.ShareName))
+	c.getLogger().Info("[connect] connected to share", zap.String("share", c.cfg.ShareName))
+	c.emitStatus("connected", c.cfg.ListenAddr)
 
 	for {
 		m, rErr := protocol.ReadJSON(ctrl)

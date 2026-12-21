@@ -1,0 +1,209 @@
+name: Release Desktop Client
+
+on:
+  push:
+    tags:
+      - 'desktop-v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version label (e.g. 1.0.0)'
+        required: false
+        default: '0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: Build macOS (${{ matrix.arch }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            platform: darwin/arm64
+          - arch: amd64
+            platform: darwin/amd64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: cmd/desktop/frontend/package-lock.json
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
+      - name: Build macOS App Bundle
+        working-directory: cmd/desktop
+        env:
+          SERVER_URL: ${{ secrets.SERVER_URL }}
+        run: |
+          VER="${{ github.event.inputs.version || github.ref_name }}"
+          VER="${VER#desktop-v}"
+          wails build -platform ${{ matrix.platform }} -ldflags "-X main.desktopVersion=${VER} -X main.defaultServerURL=${SERVER_URL}"
+      - name: Create Drag-and-Drop DMG Installer
+        run: |
+          chmod +x scripts/desktop/package-macos-dmg.sh
+          ./scripts/desktop/package-macos-dmg.sh \
+            cmd/desktop/build/bin/gotunnel-desktop.app \
+            dist-desktop/GoTunnel-macos-${{ matrix.arch }}.dmg \
+            "GoTunnel"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos-${{ matrix.arch }}
+          path: dist-desktop/*.dmg
+
+  build-windows:
+    name: Build Windows (amd64 NSIS)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: cmd/desktop/frontend/package-lock.json
+      - name: Install NSIS
+        run: choco install nsis -y
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
+      - name: Download wintun.dll for bundling
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://www.wintun.net/builds/wintun-0.14.1.zip" -OutFile "wintun.zip"
+          Expand-Archive -Path "wintun.zip" -DestinationPath "wintun-extract" -Force
+          New-Item -ItemType Directory -Force -Path "cmd/desktop/build/bin" | Out-Null
+          Copy-Item "wintun-extract/wintun/bin/amd64/wintun.dll" "cmd/desktop/build/bin/wintun.dll"
+          Remove-Item -Recurse -Force "wintun.zip", "wintun-extract"
+      - name: Build Windows App & NSIS Setup Installer
+        working-directory: cmd/desktop
+        shell: pwsh
+        env:
+          SERVER_URL: ${{ secrets.SERVER_URL }}
+        run: |
+          $ver = "${{ github.event.inputs.version || github.ref_name }}" -replace '^desktop-v', ''
+          wails build -platform windows/amd64 -nsis -ldflags "-X main.desktopVersion=$ver -X main.defaultServerURL=$env:SERVER_URL"
+          # Ensure wintun.dll is packaged right beside GoTunnel.exe inside the NSIS installer
+          $nsiPath = "build/windows/installer/project.nsi"
+          if ((Test-Path $nsiPath) -and (Test-Path "build/bin/wintun.dll")) {
+            $nsi = Get-Content $nsiPath -Raw
+            if ($nsi -notmatch "wintun\.dll") {
+              $nsi = $nsi -replace '(File "\$\{ARG_WAILS_AMD64_BINARY\}")', "`$1`r`n    File `"..\..\bin\wintun.dll`""
+              Set-Content -Path $nsiPath -Value $nsi -NoNewline
+              makensis -DARG_WAILS_AMD64_BINARY="..\..\bin\GoTunnel.exe" $nsiPath
+            }
+          }
+      - name: Stage Installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist-desktop" | Out-Null
+          $installer = Get-ChildItem "cmd/desktop/build/bin/*-installer.exe" | Select-Object -First 1
+          if (-not $installer) { throw "NSIS installer not generated" }
+          Copy-Item $installer.FullName "dist-desktop/GoTunnel-windows-amd64-setup.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows-amd64
+          path: dist-desktop/*.exe
+
+  build-linux:
+    name: Build Linux (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+            platform: linux/amd64
+            appimage: true
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            appimage: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: cmd/desktop/frontend/package-lock.json
+      - name: Install Linux WebKit dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev file
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
+      - name: Build Linux Binary
+        working-directory: cmd/desktop
+        env:
+          SERVER_URL: ${{ secrets.SERVER_URL }}
+        run: |
+          VER="${{ github.event.inputs.version || github.ref_name }}"
+          VER="${VER#desktop-v}"
+          wails build -platform ${{ matrix.platform }} -tags webkit2_41 -ldflags "-X main.desktopVersion=${VER} -X main.defaultServerURL=${SERVER_URL}"
+      - name: Package .deb Installer
+        run: |
+          VERSION="${{ github.event.inputs.version || github.ref_name }}"
+          chmod +x scripts/desktop/package-linux-deb.sh
+          ./scripts/desktop/package-linux-deb.sh \
+            cmd/desktop/build/bin/GoTunnel \
+            cmd/desktop/build/appicon.png \
+            ${{ matrix.arch }} \
+            "${VERSION}" \
+            dist-desktop/GoTunnel-linux-${{ matrix.arch }}.deb
+      - name: Package .AppImage Installer (x64)
+        if: matrix.appimage == true
+        run: |
+          mkdir -p AppDir/usr/bin AppDir/usr/share/icons/hicolor/512x512/apps AppDir/usr/share/applications
+          cp cmd/desktop/build/bin/GoTunnel AppDir/usr/bin/gotunnel-desktop
+          cp cmd/desktop/build/appicon.png AppDir/gotunnel-desktop.png
+          cp cmd/desktop/build/appicon.png AppDir/usr/share/icons/hicolor/512x512/apps/gotunnel-desktop.png
+          cat > AppDir/gotunnel-desktop.desktop <<'DESKTOP'
+          [Desktop Entry]
+          Name=GoTunnel
+          Exec=gotunnel-desktop
+          Icon=gotunnel-desktop
+          Type=Application
+          Categories=Network;Utility;
+          DESKTOP
+          cat > AppDir/AppRun <<'RUN'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/gotunnel-desktop" "$@"
+          RUN
+          chmod +x AppDir/AppRun
+          curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o /tmp/appimagetool
+          chmod +x /tmp/appimagetool
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 /tmp/appimagetool AppDir dist-desktop/GoTunnel-linux-amd64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-linux-${{ matrix.arch }}
+          path: dist-desktop/*
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: [build-macos, build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

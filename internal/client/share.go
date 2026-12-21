@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"net"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/yamux"
@@ -53,8 +54,43 @@ func ParseCIDRList(raw string) ([]net.IPNet, error) {
 
 // ShareAgent exposes the local network and internet exit from this host over Yamux.
 type ShareAgent struct {
-	cfg    *ShareConfig
-	logger *zap.Logger
+	cfg      *ShareConfig
+	mu       sync.RWMutex
+	logger   *zap.Logger
+	onStatus StatusHandler
+}
+
+// SetLogger overrides the logger used by the share agent.
+func (a *ShareAgent) SetLogger(l *zap.Logger) {
+	if l == nil {
+		return
+	}
+	a.mu.Lock()
+	a.logger = l
+	a.mu.Unlock()
+}
+
+// SetStatusHandler registers a callback invoked on lifecycle state changes.
+func (a *ShareAgent) SetStatusHandler(fn StatusHandler) {
+	a.mu.Lock()
+	a.onStatus = fn
+	a.mu.Unlock()
+}
+
+func (a *ShareAgent) getLogger() *zap.Logger {
+	a.mu.RLock()
+	l := a.logger
+	a.mu.RUnlock()
+	return l
+}
+
+func (a *ShareAgent) emitStatus(state, detail string) {
+	a.mu.RLock()
+	fn := a.onStatus
+	a.mu.RUnlock()
+	if fn != nil {
+		fn(state, detail)
+	}
 }
 
 // NewShareAgent creates a new ShareAgent.
@@ -75,14 +111,35 @@ func NewShareAgent(cfg *ShareConfig) *ShareAgent {
 
 // RunForever keeps the share provider connected with jittered exponential backoff.
 func (a *ShareAgent) RunForever() {
+	a.Run(context.Background())
+}
+
+// Run keeps the share provider connected until ctx is cancelled.
+func (a *ShareAgent) Run(ctx context.Context) {
 	backoff := 1 * time.Second
 	maxBackoff := 30 * time.Second
 
 	for {
-		start := time.Now()
-		if err := a.runOnce(); err != nil {
-			a.logger.Error("[share] disconnected", zap.Error(err))
+		if ctx.Err() != nil {
+			a.emitStatus("stopped", "")
+			return
 		}
+
+		start := time.Now()
+		if err := a.runOnce(ctx); err != nil {
+			if ctx.Err() != nil {
+				a.emitStatus("stopped", "")
+				return
+			}
+			a.getLogger().Error("[share] disconnected", zap.Error(err))
+			a.emitStatus("error", err.Error())
+		}
+
+		if ctx.Err() != nil {
+			a.emitStatus("stopped", "")
+			return
+		}
+
 		if time.Since(start) > 30*time.Second {
 			backoff = 1 * time.Second
 		}
@@ -91,8 +148,17 @@ func (a *ShareAgent) RunForever() {
 		jitter := time.Duration(n.Int64())
 		sleepDuration := backoff + jitter
 
-		a.logger.Info("[share] reconnecting after backoff", zap.Duration("sleep", sleepDuration))
-		time.Sleep(sleepDuration)
+		a.getLogger().Info("[share] reconnecting after backoff", zap.Duration("sleep", sleepDuration))
+		a.emitStatus("reconnecting", fmt.Sprintf("retrying in %s", sleepDuration.Round(time.Millisecond)))
+
+		timer := time.NewTimer(sleepDuration)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			a.emitStatus("stopped", "")
+			return
+		case <-timer.C:
+		}
 
 		backoff *= 2
 		if backoff > maxBackoff {
@@ -101,7 +167,7 @@ func (a *ShareAgent) RunForever() {
 	}
 }
 
-func (a *ShareAgent) runOnce() error {
+func (a *ShareAgent) runOnce(ctx context.Context) error {
 	dialAddr := a.cfg.TunnelAddr
 	if !strings.Contains(dialAddr, ":") {
 		dialAddr += ":443"
@@ -112,13 +178,14 @@ func (a *ShareAgent) runOnce() error {
 		ServerName:         hostOnly(a.cfg.TunnelAddr),
 	}
 
-	a.logger.Info("[share] connecting to tunnel server", zap.String("server", dialAddr), zap.String("share", a.cfg.ShareName))
+	a.getLogger().Info("[share] connecting to tunnel server", zap.String("server", dialAddr), zap.String("share", a.cfg.ShareName))
+	a.emitStatus("connecting", dialAddr)
 
 	dialer := &tls.Dialer{
 		NetDialer: &net.Dialer{Timeout: 30 * time.Second},
 		Config:    tlsCfg,
 	}
-	conn, err := dialer.DialContext(context.Background(), "tcp", dialAddr)
+	conn, err := dialer.DialContext(ctx, "tcp", dialAddr)
 	if err != nil {
 		return err
 	}
@@ -129,6 +196,17 @@ func (a *ShareAgent) runOnce() error {
 		return err
 	}
 	defer func() { _ = sess.Close() }()
+
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		defer func() { _ = recover() }()
+		select {
+		case <-ctx.Done():
+			_ = sess.Close()
+		case <-done:
+		}
+	}()
 
 	ctrl, err := sess.OpenStream()
 	if err != nil {
@@ -155,9 +233,11 @@ func (a *ShareAgent) runOnce() error {
 	}
 
 	if len(a.cfg.AllowedCIDRs) == 0 {
-		a.logger.Info("[share] active (full LAN + internet exit)", zap.String("name", a.cfg.ShareName))
+		a.getLogger().Info("[share] active (full LAN + internet exit)", zap.String("name", a.cfg.ShareName))
+		a.emitStatus("connected", "Full LAN + internet exit")
 	} else {
-		a.logger.Info("[share] active (CIDR restricted)", zap.String("name", a.cfg.ShareName), zap.Int("cidr_rules", len(a.cfg.AllowedCIDRs)))
+		a.getLogger().Info("[share] active (CIDR restricted)", zap.String("name", a.cfg.ShareName), zap.Int("cidr_rules", len(a.cfg.AllowedCIDRs)))
+		a.emitStatus("connected", fmt.Sprintf("Restricted (%d CIDR rules)", len(a.cfg.AllowedCIDRs)))
 	}
 
 	go func() {

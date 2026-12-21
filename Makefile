@@ -1,4 +1,4 @@
-.PHONY: all build test generate run-server run-webui podman-build podman-run podman-stop clean migrate-up migrate-down
+.PHONY: all build test generate run-server run-webui desktop-dev build-desktop build-desktop-installers podman-build podman-run podman-stop clean migrate-up migrate-down
 
 # Go parameters
 GOCMD=go
@@ -82,6 +82,18 @@ run-webui:
 run-proxy:
 	@echo "Starting proxy..."
 	$(GOCMD) run ./cmd/proxy/main.go
+
+desktop-dev:
+	@echo "Starting GoTunnel Desktop (Wails dev)..."
+	cd cmd/desktop && wails dev
+
+build-desktop:
+	@echo "Building GoTunnel Desktop app..."
+	cd cmd/desktop && wails build
+
+build-desktop-installers:
+	@echo "Building GoTunnel Desktop GUI installers to ./downloads..."
+	VERSION=$(VERSION) ./scripts/desktop/build-all-installers.sh
 
 # Podman Targets
 deploy: podman-stop podman-build podman-run

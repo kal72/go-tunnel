@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"sync"
 	"time"
 
 	"go.uber.org/zap"
@@ -20,11 +21,46 @@ import (
 // through the go-tunnel gateway's HTTPS CONNECT mechanism to a registered TCP tunnel.
 // This is equivalent to: ssh -L <localPort>:<target> ... -N.
 type LocalForwarder struct {
+	mu            sync.RWMutex
 	logger        *zap.Logger
+	onStatus      StatusHandler
 	localAddr     string
 	hostname      string
 	serverAddr    string
 	tlsSkipVerify bool
+}
+
+// SetLogger overrides the logger used by the local forwarder.
+func (f *LocalForwarder) SetLogger(l *zap.Logger) {
+	if l == nil {
+		return
+	}
+	f.mu.Lock()
+	f.logger = l
+	f.mu.Unlock()
+}
+
+// SetStatusHandler registers a callback invoked on lifecycle state changes.
+func (f *LocalForwarder) SetStatusHandler(fn StatusHandler) {
+	f.mu.Lock()
+	f.onStatus = fn
+	f.mu.Unlock()
+}
+
+func (f *LocalForwarder) getLogger() *zap.Logger {
+	f.mu.RLock()
+	l := f.logger
+	f.mu.RUnlock()
+	return l
+}
+
+func (f *LocalForwarder) emitStatus(state, detail string) {
+	f.mu.RLock()
+	fn := f.onStatus
+	f.mu.RUnlock()
+	if fn != nil {
+		fn(state, detail)
+	}
 }
 
 // NewLocalForwarder creates a new LocalForwarder.
@@ -55,18 +91,21 @@ func (f *LocalForwarder) Run(ctx context.Context) error {
 	var lc net.ListenConfig
 	ln, err := lc.Listen(ctx, "tcp", f.localAddr)
 	if err != nil {
+		f.emitStatus("error", err.Error())
 		return fmt.Errorf("listen on %s: %w", f.localAddr, err)
 	}
 
-	f.logger.Info("[forward] local port forwarder started",
+	f.getLogger().Info("[forward] local port forwarder started",
 		zap.String("listen", f.localAddr),
 		zap.String("tunnel", f.hostname),
 		zap.String("via", f.serverAddr),
 	)
-	f.logger.Info("[forward] press Ctrl+C to stop")
+	f.getLogger().Info("[forward] press Ctrl+C to stop")
+	f.emitStatus("connected", f.localAddr)
 
 	// Close listener when context is cancelled.
 	go func() {
+		defer func() { _ = recover() }()
 		<-ctx.Done()
 		_ = ln.Close()
 	}()
@@ -76,10 +115,11 @@ func (f *LocalForwarder) Run(ctx context.Context) error {
 		if err != nil {
 			select {
 			case <-ctx.Done():
-				f.logger.Info("[forward] stopped")
+				f.getLogger().Info("[forward] stopped")
+				f.emitStatus("stopped", "")
 				return nil
 			default:
-				f.logger.Error("[forward] accept error", zap.Error(err))
+				f.getLogger().Error("[forward] accept error", zap.Error(err))
 				continue
 			}
 		}
