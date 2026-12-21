@@ -10,6 +10,11 @@ on:
         description: 'Version label (e.g. 1.0.0)'
         required: false
         default: '0.1.0'
+      deploy_vps:
+        description: 'Upload built installers to VPS downloads directory'
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -218,3 +223,25 @@ jobs:
         with:
           files: artifacts/*
           generate_release_notes: true
+
+  deploy-vps:
+    name: Upload Installers to VPS
+    if: startsWith(github.ref, 'refs/tags/desktop-v') || inputs.deploy_vps == true
+    needs: [build-macos, build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: downloads
+          merge-multiple: true
+      - name: List staged installers
+        run: ls -lh downloads/
+      - name: Copy desktop installers to VPS
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          source: "downloads/"
+          target: "."
