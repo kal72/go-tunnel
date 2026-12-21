@@ -92,13 +92,12 @@ func cleanupLinux(devName string, bypassIPs, routes []string, dnsConfigured bool
 	}
 }
 
-func linuxDefaultGateway() (string, string) {
+func linuxDefaultGateway() (gw, dev string) {
 	out, err := outputOSCmd("ip", "route", "show", "default")
 	if err != nil {
 		return "", ""
 	}
 	fields := strings.Fields(string(out))
-	var gw, dev string
 	for i := 0; i < len(fields)-1; i++ {
 		if fields[i] == "via" && gw == "" {
 			gw = fields[i+1]
