@@ -74,7 +74,18 @@ jobs:
           cache: npm
           cache-dependency-path: cmd/desktop/frontend/package-lock.json
       - name: Install NSIS
-        run: choco install nsis -y
+        shell: pwsh
+        run: |
+          choco install nsis -y
+          $nsisDir = if (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe") {
+            "C:\Program Files (x86)\NSIS"
+          } elseif (Test-Path "C:\Program Files\NSIS\makensis.exe") {
+            "C:\Program Files\NSIS"
+          } else {
+            throw "makensis.exe not found after choco install nsis"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $nsisDir
+          Write-Host "Added NSIS directory to PATH: $nsisDir"
       - name: Install Wails CLI
         run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
       - name: Download wintun.dll for bundling
