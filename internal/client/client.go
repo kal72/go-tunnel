@@ -30,11 +30,11 @@ type StatusHandler func(state, detail string)
 
 type Client struct {
 	cfg      *clientconfig.TunnelClientConfig
-	mu       sync.RWMutex
 	logger   *zap.Logger
 	onStatus StatusHandler
 	routes   map[string]string // hostname -> target
 	modes    map[string]string
+	mu       sync.RWMutex
 }
 
 // SetLogger overrides the logger used by the client agent.

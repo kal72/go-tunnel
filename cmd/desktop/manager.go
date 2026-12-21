@@ -21,15 +21,15 @@ type SessionStatus struct {
 type SessionRunner func(ctx context.Context, onStatus func(state, detail string)) error
 
 type managedSession struct {
-	status SessionStatus
 	cancel context.CancelFunc
+	status SessionStatus
 }
 
 // SessionManager coordinates concurrent client sessions safely across goroutines.
 type SessionManager struct {
-	mu       sync.RWMutex
 	sessions map[string]*managedSession
 	onUpdate func(SessionStatus)
+	mu       sync.RWMutex
 }
 
 // NewSessionManager creates a new SessionManager.
@@ -130,14 +130,14 @@ func (m *SessionManager) updateStatus(key string, target *managedSession, state,
 }
 
 // Stop cancels a running session and marks it stopped.
-func (m *SessionManager) Stop(kind, id string) bool {
+func (m *SessionManager) Stop(kind, id string) {
 	key := sessionKey(kind, id)
 
 	m.mu.Lock()
 	entry, ok := m.sessions[key]
 	if !ok {
 		m.mu.Unlock()
-		return false
+		return
 	}
 	cancel := entry.cancel
 	entry.status.State = "stopped"
@@ -150,7 +150,6 @@ func (m *SessionManager) Stop(kind, id string) bool {
 	if listener != nil {
 		listener(snapshot)
 	}
-	return true
 }
 
 // StopAll cancels every active session.

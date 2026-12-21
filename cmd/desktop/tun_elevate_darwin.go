@@ -3,25 +3,23 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
 	"strings"
+	"time"
 )
 
 func shQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-func appleScriptEscape(s string) string {
-	s = strings.ReplaceAll(s, `\`, `\\`)
-	s = strings.ReplaceAll(s, `"`, `\"`)
-	return s
-}
-
 func launchElevatedHelper(exe, configPath string) error {
 	shellCmd := fmt.Sprintf("nohup %s %s --config %s >/dev/null 2>&1 &", shQuote(exe), tunHelperFlag, shQuote(configPath))
-	script := fmt.Sprintf(`do shell script "%s" with administrator privileges`, appleScriptEscape(shellCmd))
-	cmd := exec.Command("osascript", "-e", script)
+	script := fmt.Sprintf("do shell script %q with administrator privileges", shellCmd)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "osascript", "-e", script)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		msg := strings.TrimSpace(string(out))
 		if msg != "" {

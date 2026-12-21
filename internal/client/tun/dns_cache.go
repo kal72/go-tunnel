@@ -16,16 +16,16 @@ const (
 )
 
 type dnsCacheEntry struct {
-	packet    []byte
 	expiresAt time.Time
+	packet    []byte
 }
 
 // dnsCache is a lightweight bounded in-memory DNS wire cache scoped to a single TUN stack.
 // Hits rewrite the 2-byte DNS transaction ID so repeated lookups avoid opening Yamux streams.
 type dnsCache struct {
-	mu      sync.RWMutex
 	entries map[string]dnsCacheEntry
 	now     func() time.Time
+	mu      sync.RWMutex
 }
 
 func newDNSCache() *dnsCache {

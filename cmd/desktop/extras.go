@@ -24,8 +24,8 @@ const wintunDownloadURL = "https://www.wintun.net/builds/wintun-0.14.1.zip"
 type UpdateInfo struct {
 	CurrentVersion  string `json:"currentVersion"`
 	LatestVersion   string `json:"latestVersion"`
-	UpdateAvailable bool   `json:"updateAvailable"`
 	DownloadURL     string `json:"downloadUrl"`
+	UpdateAvailable bool   `json:"updateAvailable"`
 }
 
 // DiagnosticBundle is a sanitized snapshot safe to share for troubleshooting.
@@ -199,17 +199,19 @@ func fetchAndExtractWintun(ctx context.Context, url, destPath string) error {
 		if err != nil {
 			return err
 		}
-		defer func() { _ = rc.Close() }()
 
 		tmp := destPath + ".tmp"
 		out, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 		if err != nil {
+			_ = rc.Close()
 			return err
 		}
-		if _, err := io.Copy(out, io.LimitReader(rc, 10<<20)); err != nil {
+		_, copyErr := io.Copy(out, io.LimitReader(rc, 10<<20))
+		_ = rc.Close()
+		if copyErr != nil {
 			_ = out.Close()
 			_ = os.Remove(tmp)
-			return err
+			return copyErr
 		}
 		if err := out.Close(); err != nil {
 			_ = os.Remove(tmp)
