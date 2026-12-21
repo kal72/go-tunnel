@@ -18,6 +18,7 @@ import (
 	"go.uber.org/zap/zapcore"
 	"golang.org/x/net/dns/dnsmessage"
 
+	"gotunnel/internal/shared/netutil"
 	"gotunnel/internal/shared/protocol"
 )
 
@@ -191,7 +192,8 @@ func (a *ShareAgent) runOnce(ctx context.Context) error {
 	}
 	defer func() { _ = conn.Close() }()
 
-	sess, err := yamux.Client(conn, nil)
+	netutil.SetTCPNoDelay(conn)
+	sess, err := yamux.Client(conn, netutil.YamuxConfig())
 	if err != nil {
 		return err
 	}
@@ -293,6 +295,7 @@ func (a *ShareAgent) handleDialStream(stream io.ReadWriteCloser) {
 		return
 	}
 	defer func() { _ = localConn.Close() }()
+	netutil.SetTCPNoDelay(localConn)
 
 	if err := protocol.WriteDialStatus(stream, true, ""); err != nil {
 		return
@@ -301,11 +304,11 @@ func (a *ShareAgent) handleDialStream(stream io.ReadWriteCloser) {
 	done := make(chan struct{}, 1)
 	go func() {
 		defer func() { _ = recover() }()
-		_, _ = io.Copy(localConn, stream)
+		_, _ = netutil.CopyBuffer(localConn, stream)
 		_ = localConn.Close()
 		done <- struct{}{}
 	}()
-	_, _ = io.Copy(stream, localConn)
+	_, _ = netutil.CopyBuffer(stream, localConn)
 	_ = stream.Close()
 	<-done
 }

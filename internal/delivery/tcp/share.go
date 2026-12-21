@@ -3,7 +3,6 @@ package tunnel
 import (
 	"context"
 	"fmt"
-	"io"
 	"strings"
 	"time"
 
@@ -11,6 +10,7 @@ import (
 	"go.uber.org/zap"
 
 	domainTunnel "gotunnel/internal/domain/tunnel"
+	"gotunnel/internal/shared/netutil"
 	"gotunnel/internal/shared/protocol"
 )
 
@@ -195,11 +195,11 @@ func (s *Server) bridgeShareStream(consumerStream *yamux.Stream, username string
 	done := make(chan struct{}, 1)
 	go func() {
 		defer func() { _ = recover() }()
-		_, _ = io.Copy(providerStream, consumerStream)
+		_, _ = netutil.CopyBuffer(providerStream, consumerStream)
 		_ = providerStream.Close()
 		done <- struct{}{}
 	}()
-	_, _ = io.Copy(consumerStream, providerStream)
+	_, _ = netutil.CopyBuffer(consumerStream, providerStream)
 	_ = consumerStream.Close()
 	<-done
 }

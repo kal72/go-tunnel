@@ -22,6 +22,7 @@ import (
 	"go.uber.org/zap/zapcore"
 
 	"gotunnel/internal/client/tun"
+	"gotunnel/internal/shared/netutil"
 	"gotunnel/internal/shared/protocol"
 )
 
@@ -242,7 +243,8 @@ func (c *ConnectAgent) connectOnce(ctx context.Context) error {
 	}
 	defer func() { _ = conn.Close() }()
 
-	sess, err := yamux.Client(conn, nil)
+	netutil.SetTCPNoDelay(conn)
+	sess, err := yamux.Client(conn, netutil.YamuxConfig())
 	if err != nil {
 		return err
 	}
@@ -383,6 +385,7 @@ func (c *ConnectAgent) dialRemote(target string) (io.ReadWriteCloser, error) {
 
 func (c *ConnectAgent) handleLocalConn(conn net.Conn) {
 	defer func() { _ = conn.Close() }()
+	netutil.SetTCPNoDelay(conn)
 
 	br := bufio.NewReader(conn)
 	first, err := br.Peek(1)
@@ -532,22 +535,24 @@ func (c *ConnectAgent) handleHTTPProxy(conn net.Conn, br *bufio.Reader) {
 	defer func() { _ = remote.Close() }()
 
 	req.RequestURI = ""
+	req.Close = true
 	req.Header.Del("Proxy-Connection")
+	req.Header.Set("Connection", "close")
 	if err := req.Write(remote); err != nil {
 		return
 	}
-	_, _ = io.Copy(conn, remote)
+	_, _ = netutil.CopyBuffer(conn, remote)
 }
 
 func relayBidirectional(localConn net.Conn, localReader io.Reader, remote io.ReadWriteCloser) {
 	done := make(chan struct{}, 1)
 	go func() {
 		defer func() { _ = recover() }()
-		_, _ = io.Copy(remote, localReader)
+		_, _ = netutil.CopyBuffer(remote, localReader)
 		_ = remote.Close()
 		done <- struct{}{}
 	}()
-	_, _ = io.Copy(localConn, remote)
+	_, _ = netutil.CopyBuffer(localConn, remote)
 	_ = localConn.Close()
 	<-done
 }

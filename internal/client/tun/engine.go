@@ -24,6 +24,7 @@ import (
 	"gvisor.dev/gvisor/pkg/tcpip/transport/udp"
 	"gvisor.dev/gvisor/pkg/waiter"
 
+	"gotunnel/internal/shared/netutil"
 	"gotunnel/internal/shared/protocol"
 )
 
@@ -262,7 +263,8 @@ func buildNetstack(ep *channel.Endpoint, dial DialFunc, logger *zap.Logger) (*st
 	})
 	stk.SetTransportProtocolHandler(tcp.ProtocolNumber, tcpFwd.HandlePacket)
 
-	// Intercept UDP/53 DNS queries arriving from the TUN device.
+	// Intercept UDP/53 DNS queries arriving from the TUN device with a local bounded cache.
+	cache := newDNSCache()
 	udpFwd := udp.NewForwarder(stk, func(r *udp.ForwarderRequest) bool {
 		id := r.ID()
 		if id.Local.Port() != 53 {
@@ -276,7 +278,7 @@ func buildNetstack(ep *channel.Endpoint, dial DialFunc, logger *zap.Logger) (*st
 		udpConn := gonet.NewUDPConn(&wq, epConn)
 		go func() {
 			defer func() { _ = recover() }()
-			handleDNSUDP(udpConn, dial, logger)
+			handleDNSUDP(udpConn, dial, cache, logger)
 		}()
 		return true
 	})
@@ -311,16 +313,16 @@ func handleTCPForward(r *tcp.ForwarderRequest, dial DialFunc, logger *zap.Logger
 	done := make(chan struct{}, 1)
 	go func() {
 		defer func() { _ = recover() }()
-		_, _ = io.Copy(remote, localConn)
+		_, _ = netutil.CopyBuffer(remote, localConn)
 		_ = remote.Close()
 		done <- struct{}{}
 	}()
-	_, _ = io.Copy(localConn, remote)
+	_, _ = netutil.CopyBuffer(localConn, remote)
 	_ = localConn.Close()
 	<-done
 }
 
-func handleDNSUDP(conn *gonet.UDPConn, dial DialFunc, logger *zap.Logger) {
+func handleDNSUDP(conn *gonet.UDPConn, dial DialFunc, cache *dnsCache, logger *zap.Logger) {
 	defer func() { _ = conn.Close() }()
 	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
 
@@ -328,6 +330,13 @@ func handleDNSUDP(conn *gonet.UDPConn, dial DialFunc, logger *zap.Logger) {
 	n, err := conn.Read(buf)
 	if err != nil || n == 0 {
 		return
+	}
+
+	if cache != nil {
+		if cached, hit := cache.get(buf[:n]); hit {
+			_, _ = conn.Write(cached)
+			return
+		}
 	}
 
 	remote, err := dial(protocol.ShareDNSTarget)
@@ -349,6 +358,9 @@ func handleDNSUDP(conn *gonet.UDPConn, dial DialFunc, logger *zap.Logger) {
 			_, _ = conn.Write(servFail)
 		}
 		return
+	}
+	if cache != nil {
+		cache.set(buf[:n], resp)
 	}
 	_, _ = conn.Write(resp)
 }
