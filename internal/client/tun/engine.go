@@ -206,7 +206,9 @@ func ResolveBypassIPs(tunnelHost string) []string {
 		}
 		return nil
 	}
-	ips, err := net.LookupIP(host)
+	lookupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ips, err := net.DefaultResolver.LookupIP(lookupCtx, "ip", host)
 	if err != nil {
 		return nil
 	}

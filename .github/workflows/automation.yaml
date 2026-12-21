@@ -187,7 +187,7 @@ jobs:
       - name: Run GolangCI-Lint Action
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.12
+          version: latest
           args: --timeout=5m
 
       - name: Write Step Summary

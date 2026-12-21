@@ -52,8 +52,8 @@ type TunnelRouteDetail struct {
 
 // App exposes typed methods bound to the Wails React frontend.
 type App struct {
-	ctxMu   sync.RWMutex
-	ctx     context.Context
+	ctxMu    sync.RWMutex
+	ctx      context.Context
 	quitting bool
 
 	store   *StateStore

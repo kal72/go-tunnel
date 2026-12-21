@@ -175,7 +175,7 @@ func (a *ShareAgent) runOnce(ctx context.Context) error {
 	}
 
 	tlsCfg := &tls.Config{
-		InsecureSkipVerify: a.cfg.SkipTLSVerify,
+		InsecureSkipVerify: a.cfg.SkipTLSVerify, //nolint:gosec // controlled by server TLS config
 		ServerName:         hostOnly(a.cfg.TunnelAddr),
 	}
 
@@ -288,7 +288,8 @@ func (a *ShareAgent) handleDialStream(stream io.ReadWriteCloser) {
 		return
 	}
 
-	localConn, err := net.DialTimeout("tcp", dialTarget, 10*time.Second)
+	dialer := &net.Dialer{Timeout: 10 * time.Second}
+	localConn, err := dialer.DialContext(context.Background(), "tcp", dialTarget)
 	if err != nil {
 		a.logger.Warn("[share] dial failed", zap.String("target", target), zap.Error(err))
 		_ = protocol.WriteDialStatus(stream, false, err.Error())
@@ -333,7 +334,9 @@ func (a *ShareAgent) resolveAndCheckTarget(target string) (string, error) {
 		return target, nil
 	}
 
-	ips, err := net.LookupIP(host)
+	lookupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ips, err := net.DefaultResolver.LookupIP(lookupCtx, "ip", host)
 	if err != nil || len(ips) == 0 {
 		return "", fmt.Errorf("DNS lookup failed for %s", host)
 	}
