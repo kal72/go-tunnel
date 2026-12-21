@@ -45,7 +45,7 @@ type ConnectAgent struct {
 	onStatus  StatusHandler
 	mu        sync.RWMutex
 	session   *yamux.Session
-	dialAddrs []string                                       // pre-resolved ip:port targets for TUN mode to avoid DNS deadlock on reconnect
+	dialAddrs []string                                        // pre-resolved ip:port targets for TUN mode to avoid DNS deadlock on reconnect
 	dialFunc  func(target string) (io.ReadWriteCloser, error) // optional override for tests
 }
 
@@ -113,7 +113,8 @@ func (c *ConnectAgent) Run(ctx context.Context) error {
 		return c.runTUN(ctx)
 	}
 
-	ln, err := net.Listen("tcp", c.cfg.ListenAddr)
+	var lc net.ListenConfig
+	ln, err := lc.Listen(ctx, "tcp", c.cfg.ListenAddr)
 	if err != nil {
 		c.emitStatus("error", err.Error())
 		return fmt.Errorf("listen local proxy %s: %w", c.cfg.ListenAddr, err)
@@ -233,7 +234,7 @@ func (c *ConnectAgent) connectOnce(ctx context.Context) error {
 	dialAddr, serverName, _ := resolveTunnelEndpoint(c.cfg.TunnelAddr)
 
 	tlsCfg := &tls.Config{
-		InsecureSkipVerify: c.cfg.SkipTLSVerify,
+		InsecureSkipVerify: c.cfg.SkipTLSVerify, //nolint:gosec // controlled by server TLS config
 		ServerName:         serverName,
 	}
 
@@ -321,7 +322,9 @@ func buildPreResolvedDialAddrs(host, port string, bypassIPs []string) []string {
 	if ip := net.ParseIP(host); ip != nil {
 		return []string{net.JoinHostPort(ip.String(), port)}
 	}
-	ips, err := net.LookupIP(host)
+	lookupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ips, err := net.DefaultResolver.LookupIP(lookupCtx, "ip", host)
 	if err != nil || len(ips) == 0 {
 		return nil
 	}
