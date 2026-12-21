@@ -29,11 +29,11 @@ type TUNHelperConfig struct {
 	TunnelAddr    string   `json:"tunnelAddr"`
 	AuthToken     string   `json:"authToken"`
 	ShareName     string   `json:"shareName"`
+	StopToken     string   `json:"stopToken"`
+	ReadyFile     string   `json:"readyFile"`
 	Routes        []string `json:"routes"`
 	SkipTLSVerify bool     `json:"skipTlsVerify"`
 	EnableDNS     bool     `json:"enableDns"`
-	StopToken     string   `json:"stopToken"`
-	ReadyFile     string   `json:"readyFile"`
 }
 
 // TUNHelperReady is published to ReadyFile (contains no secrets) so the GUI can connect.
@@ -58,7 +58,7 @@ func generateStopToken() (string, error) {
 
 // runTUNHelperFromArgs executes the privileged TUN helper mode if args request it.
 // Returns (true, exitCode) when handled, or (false, 0) for normal GUI startup.
-func runTUNHelperFromArgs(args []string) (bool, int) {
+func runTUNHelperFromArgs(args []string) (handled bool, exitCode int) {
 	if len(args) < 2 || args[1] != tunHelperFlag {
 		return false, 0
 	}
@@ -83,9 +83,9 @@ func runTUNHelperFromArgs(args []string) (bool, int) {
 }
 
 func loadAndShredHelperConfig(configPath string) (*TUNHelperConfig, error) {
-	data, err := os.ReadFile(configPath)
+	data, err := os.ReadFile(configPath) //nolint:gosec // controlled path from parent launcher
 	// Remove the secret config file immediately after reading regardless of parse outcome.
-	_ = os.Remove(configPath)
+	_ = os.Remove(configPath) //nolint:gosec // shred ephemeral config file immediately
 	if err != nil {
 		return nil, fmt.Errorf("read helper config: %w", err)
 	}
@@ -101,9 +101,9 @@ func loadAndShredHelperConfig(configPath string) (*TUNHelperConfig, error) {
 }
 
 type helperState struct {
-	mu     sync.RWMutex
 	state  string
 	detail string
+	mu     sync.RWMutex
 }
 
 func (s *helperState) set(state, detail string) {
@@ -113,7 +113,7 @@ func (s *helperState) set(state, detail string) {
 	s.mu.Unlock()
 }
 
-func (s *helperState) get() (string, string) {
+func (s *helperState) get() (state, detail string) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.state, s.detail
@@ -134,7 +134,8 @@ func executeTUNHelper(configPath string, customRunner SessionRunner) error {
 	status := &helperState{state: "connecting", detail: "Starting TUN interface"}
 
 	handler := buildTUNHelperHandler(cfg.StopToken, status, logs, cancel)
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	var lc net.ListenConfig
+	ln, err := lc.Listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil {
 		return fmt.Errorf("listen helper control socket: %w", err)
 	}
@@ -205,7 +206,7 @@ func formatTUNRouteSummary(routes []string, dns bool) string {
 	if dns {
 		return fmt.Sprintf("TUN active · routes: %s · remote DNS", r)
 	}
-	return fmt.Sprintf("TUN active · routes: %s", r)
+	return "TUN active · routes: " + r
 }
 
 func writeReadyFile(path string, ready TUNHelperReady) error {
@@ -217,7 +218,7 @@ func writeReadyFile(path string, ready TUNHelperReady) error {
 		return err
 	}
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	if err := os.WriteFile(tmp, data, 0o644); err != nil { //nolint:gosec // readyFile contains only loopback addr/pid (no secrets) and must be readable by unprivileged GUI
 		return err
 	}
 	return os.Rename(tmp, path)
@@ -302,7 +303,7 @@ func runElevatedTUNClient(ctx context.Context, cfg TUNHelperConfig, logs *LogHub
 	cfg.StopToken = stopToken
 	cfg.ReadyFile = readyPath
 
-	rawCfg, err := json.Marshal(cfg)
+	rawCfg, err := json.Marshal(cfg) //nolint:gosec // written to 0600 temp file and shredded immediately by helper
 	if err != nil {
 		return fmt.Errorf("encode helper config: %w", err)
 	}

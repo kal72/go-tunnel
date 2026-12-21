@@ -14,19 +14,19 @@ const maxLogEntries = 500
 
 // LogEntry is a structured log event emitted to the desktop live console.
 type LogEntry struct {
-	ID        int64  `json:"id"`
 	Timestamp string `json:"timestamp"`
 	Level     string `json:"level"`
 	Source    string `json:"source"`
 	Message   string `json:"message"`
+	ID        int64  `json:"id"`
 }
 
 // LogHub retains a bounded ring buffer of log entries and broadcasts new ones.
 type LogHub struct {
-	mu      sync.RWMutex
-	nextID  int64
-	entries []LogEntry
 	onEntry func(LogEntry)
+	entries []LogEntry
+	nextID  int64
+	mu      sync.RWMutex
 }
 
 // NewLogHub creates a LogHub with an optional listener invoked on every new entry.
@@ -45,7 +45,7 @@ func (h *LogHub) SetListener(fn func(LogEntry)) {
 }
 
 // Append records a log entry in the ring buffer and notifies the listener.
-func (h *LogHub) Append(level, source, message string) LogEntry {
+func (h *LogHub) Append(level, source, message string) {
 	h.mu.Lock()
 	h.nextID++
 	entry := LogEntry{
@@ -67,7 +67,6 @@ func (h *LogHub) Append(level, source, message string) LogEntry {
 	if listener != nil {
 		listener(entry)
 	}
-	return entry
 }
 
 // List returns a snapshot of buffered log entries.
@@ -100,8 +99,8 @@ func (h *LogHub) NewZapLogger(source string) *zap.Logger {
 type hubCore struct {
 	hub    *LogHub
 	source string
-	level  zapcore.Level
 	fields []zapcore.Field
+	level  zapcore.Level
 }
 
 func (c *hubCore) Enabled(lvl zapcore.Level) bool {

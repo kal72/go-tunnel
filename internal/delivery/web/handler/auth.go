@@ -30,8 +30,8 @@ const (
 // AuthHandler handles login, landing page, and session management.
 type AuthHandler struct {
 	tmpl        *template.Template
-	landingHTML []byte
 	authUsecase usecaseUser.AuthUsecase
+	landingHTML []byte
 }
 
 func NewAuth(fs embed.FS, authUsecase usecaseUser.AuthUsecase) *AuthHandler {

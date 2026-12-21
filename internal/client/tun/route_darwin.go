@@ -3,19 +3,36 @@
 package tun
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
+	"strconv"
 	"strings"
+	"time"
 
 	"go.uber.org/zap"
 )
+
+const osCmdTimeout = 10 * time.Second
+
+func runOSCmd(name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), osCmdTimeout)
+	defer cancel()
+	return exec.CommandContext(ctx, name, args...).CombinedOutput()
+}
+
+func outputOSCmd(name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), osCmdTimeout)
+	defer cancel()
+	return exec.CommandContext(ctx, name, args...).Output()
+}
 
 func defaultTUNName() string {
 	return "utun"
 }
 
 func configureOSRoutes(devName string, bypassIPs, routes []string, enableDNS bool, logger *zap.Logger) (func(), error) {
-	if out, err := exec.Command("ifconfig", devName, "inet", tunLocalIP, tunPeerIP, "mtu", fmt.Sprintf("%d", tunMTU), "up").CombinedOutput(); err != nil {
+	if out, err := runOSCmd("ifconfig", devName, "inet", tunLocalIP, tunPeerIP, "mtu", strconv.Itoa(tunMTU), "up"); err != nil {
 		return nil, fmt.Errorf("ifconfig %s: %w (%s)", devName, err, strings.TrimSpace(string(out)))
 	}
 
@@ -23,20 +40,20 @@ func configureOSRoutes(devName string, bypassIPs, routes []string, enableDNS boo
 	var addedBypass []string
 	if origGW != "" {
 		for _, ip := range bypassIPs {
-			_ = exec.Command("route", "-n", "delete", "-host", ip).Run()
-			if err := exec.Command("route", "-n", "add", "-host", ip, origGW).Run(); err == nil {
+			_, _ = runOSCmd("route", "-n", "delete", "-host", ip)
+			if _, err := runOSCmd("route", "-n", "add", "-host", ip, origGW); err == nil {
 				addedBypass = append(addedBypass, ip)
 			}
 		}
 	}
 
 	// Route peer DNS IP through TUN so DNS queries to 198.18.0.2 enter the TUN interface.
-	_ = exec.Command("route", "-n", "delete", "-host", tunPeerIP).Run()
-	_ = exec.Command("route", "-n", "add", "-host", tunPeerIP, "-interface", devName).Run()
+	_, _ = runOSCmd("route", "-n", "delete", "-host", tunPeerIP)
+	_, _ = runOSCmd("route", "-n", "add", "-host", tunPeerIP, "-interface", devName)
 
 	var addedRoutes []string
 	for _, cidr := range routes {
-		if out, err := exec.Command("route", "-n", "add", "-net", cidr, "-interface", devName).CombinedOutput(); err != nil {
+		if out, err := runOSCmd("route", "-n", "add", "-net", cidr, "-interface", devName); err != nil {
 			cleanupDarwin(devName, addedBypass, addedRoutes, "", nil)
 			return nil, fmt.Errorf("route add %s: %w (%s)", cidr, err, strings.TrimSpace(string(out)))
 		}
@@ -49,7 +66,7 @@ func configureOSRoutes(devName string, bypassIPs, routes []string, enableDNS boo
 		dnsService = darwinPrimaryNetworkService()
 		if dnsService != "" {
 			origDNS = darwinGetDNS(dnsService)
-			if err := exec.Command("networksetup", "-setdnsservers", dnsService, tunPeerIP).Run(); err != nil {
+			if _, err := runOSCmd("networksetup", "-setdnsservers", dnsService, tunPeerIP); err != nil {
 				logger.Warn("[tun] failed to configure macOS DNS", zap.String("service", dnsService), zap.Error(err))
 				dnsService = ""
 			}
@@ -64,23 +81,23 @@ func configureOSRoutes(devName string, bypassIPs, routes []string, enableDNS boo
 func cleanupDarwin(devName string, bypassIPs, routes []string, dnsService string, origDNS []string) {
 	if dnsService != "" {
 		if len(origDNS) == 0 {
-			_ = exec.Command("networksetup", "-setdnsservers", dnsService, "empty").Run()
+			_, _ = runOSCmd("networksetup", "-setdnsservers", dnsService, "empty")
 		} else {
 			args := append([]string{"-setdnsservers", dnsService}, origDNS...)
-			_ = exec.Command("networksetup", args...).Run()
+			_, _ = runOSCmd("networksetup", args...)
 		}
 	}
 	for _, cidr := range routes {
-		_ = exec.Command("route", "-n", "delete", "-net", cidr, "-interface", devName).Run()
+		_, _ = runOSCmd("route", "-n", "delete", "-net", cidr, "-interface", devName)
 	}
-	_ = exec.Command("route", "-n", "delete", "-host", tunPeerIP, "-interface", devName).Run()
+	_, _ = runOSCmd("route", "-n", "delete", "-host", tunPeerIP, "-interface", devName)
 	for _, ip := range bypassIPs {
-		_ = exec.Command("route", "-n", "delete", "-host", ip).Run()
+		_, _ = runOSCmd("route", "-n", "delete", "-host", ip)
 	}
 }
 
 func darwinDefaultGateway() string {
-	out, err := exec.Command("route", "-n", "get", "default").Output()
+	out, err := outputOSCmd("route", "-n", "get", "default")
 	if err != nil {
 		return ""
 	}
@@ -94,7 +111,7 @@ func darwinDefaultGateway() string {
 }
 
 func darwinPrimaryNetworkService() string {
-	out, err := exec.Command("networksetup", "-listallnetworkservices").Output()
+	out, err := outputOSCmd("networksetup", "-listallnetworkservices")
 	if err != nil {
 		return ""
 	}
@@ -111,7 +128,7 @@ func darwinPrimaryNetworkService() string {
 }
 
 func darwinGetDNS(service string) []string {
-	out, err := exec.Command("networksetup", "-getdnsservers", service).Output()
+	out, err := outputOSCmd("networksetup", "-getdnsservers", service)
 	if err != nil {
 		return nil
 	}

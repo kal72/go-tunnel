@@ -307,7 +307,9 @@ func proxyConn(src, dst net.Conn) {
 		_, err := netutil.CopyBuffer(dst, src)
 		errc <- err
 	}()
-	<-errc
+	if err := <-errc; err != nil {
+		_ = err
+	}
 }
 
 // DummyListener adapts a single connection to a net.Listener

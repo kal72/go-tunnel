@@ -17,6 +17,7 @@ Architecture is layered and dependencies flow inward: `delivery` â†’ `usecase` â
 ## Commands Policy
 - Use `make test` instead of `go test` (runs `go test -v -race -coverprofile=coverage.out` on `internal/...` excluding mocks).
 - Use `make lint` instead of `golangci-lint`.
+- **Mandatory Final Lint**: Always run `make lint` at the end of every code change task (and verify formatting/vetting with `gofmt -l` and `go vet ./...` if `golangci-lint` is unavailable locally) before reporting completion.
 - Use `make build` instead of `go build`.
 - Use `make generate` (mockery) to regenerate mocks; never edit files under `mocks/` by hand.
 - Local run: `go run ./cmd/proxy/main.go`, `go run ./cmd/tunnel/main.go`, `go run ./cmd/webui/main.go` (Redis required first).

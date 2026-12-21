@@ -43,10 +43,10 @@ type ConnectAgent struct {
 	cfg       *ConnectConfig
 	logger    *zap.Logger
 	onStatus  StatusHandler
-	mu        sync.RWMutex
 	session   *yamux.Session
-	dialAddrs []string                                        // pre-resolved ip:port targets for TUN mode to avoid DNS deadlock on reconnect
 	dialFunc  func(target string) (io.ReadWriteCloser, error) // optional override for tests
+	dialAddrs []string                                        // pre-resolved ip:port targets for TUN mode to avoid DNS deadlock on reconnect
+	mu        sync.RWMutex
 }
 
 // SetLogger overrides the logger used by the connect agent.

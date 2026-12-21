@@ -446,7 +446,6 @@ func (s *Server) handleClientConn(conn net.Conn) {
 		s.handleShareConsumer(session, ctrl, msg, ip)
 		return
 	case protocol.MsgTypeRegister:
-		// continue below
 	default:
 		s.logger.Warn("[edge] first msg not register", zap.String("type", typ))
 		_ = session.Close()
