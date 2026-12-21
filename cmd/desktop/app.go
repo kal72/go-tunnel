@@ -31,9 +31,9 @@ func isDevBuild() bool {
 
 // AuthStatus reports whether valid credentials are stored locally.
 type AuthStatus struct {
-	Authenticated bool   `json:"authenticated"`
 	ServerURL     string `json:"serverUrl"`
 	TokenPrefix   string `json:"tokenPrefix"`
+	Authenticated bool   `json:"authenticated"`
 }
 
 // ConfigSummary represents a remote tunnel configuration fetched from the server.
@@ -52,14 +52,13 @@ type TunnelRouteDetail struct {
 
 // App exposes typed methods bound to the Wails React frontend.
 type App struct {
-	ctxMu    sync.RWMutex
 	ctx      context.Context
+	store    *StateStore
+	logs     *LogHub
+	manager  *SessionManager
+	tray     TrayController
+	ctxMu    sync.RWMutex
 	quitting bool
-
-	store   *StateStore
-	logs    *LogHub
-	manager *SessionManager
-	tray    TrayController
 }
 
 // NewApp constructs the desktop App controller.
@@ -195,7 +194,7 @@ func (a *App) LoginWithPassword(serverURL, username, password string) error {
 		}
 		a.logs.Append("info", "auth", fmt.Sprintf("Signed in to %s as %s", normURL, username))
 	} else {
-		a.logs.Append("info", "auth", fmt.Sprintf("Signed in as %s", username))
+		a.logs.Append("info", "auth", "Signed in as "+username)
 	}
 	return nil
 }
@@ -227,7 +226,7 @@ func (a *App) LoginWithToken(serverURL, token string) error {
 		}); err != nil {
 			return err
 		}
-		a.logs.Append("info", "auth", fmt.Sprintf("Authenticated with access token on %s", normURL))
+		a.logs.Append("info", "auth", "Authenticated with access token on "+normURL)
 	} else {
 		a.logs.Append("info", "auth", "Authenticated with access token")
 	}
@@ -586,8 +585,8 @@ func (a *App) StartConnectProxy(shareName, listenAddr string) error {
 
 // TUNStatus reports OS-level readiness for transparent L3 TUN VPN mode.
 type TUNStatus struct {
-	Ready bool   `json:"ready"`
 	Note  string `json:"note"`
+	Ready bool   `json:"ready"`
 }
 
 // GetTUNStatus checks platform prerequisites (e.g. pkexec on Linux, wintun.dll on Windows).

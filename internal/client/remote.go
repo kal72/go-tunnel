@@ -2,12 +2,12 @@ package client
 
 import (
 	"context"
-
-	clientconfig "gotunnel/internal/client/config"
-
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+
+	clientconfig "gotunnel/internal/client/config"
 )
 
 type ListConfigsResponse []struct {
@@ -39,7 +39,7 @@ func FetchConfigNames(serverURL, token string) ([]string, error) {
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusUnauthorized {
-		return nil, fmt.Errorf("unauthorized: invalid or expired token")
+		return nil, errors.New("unauthorized: invalid or expired token")
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("server returned status %d", resp.StatusCode)
@@ -118,8 +118,8 @@ func FetchConfig(serverURL, configName, token string) (*clientconfig.TunnelClien
 // ServerInfo holds tunnel connection details fetched from the Web UI server.
 type ServerInfo struct {
 	TunnelAddr    string `json:"tunnel_addr"`
-	SkipTLSVerify bool   `json:"skip_tls_verify"`
 	AuthToken     string `json:"-"`
+	SkipTLSVerify bool   `json:"skip_tls_verify"`
 }
 
 // FetchServerInfo resolves authentication credentials (directToken > stored creds)
@@ -148,7 +148,7 @@ func FetchServerInfo(serverURL, directToken string) (*ServerInfo, error) {
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusUnauthorized {
-		return nil, fmt.Errorf("unauthorized: invalid or expired token")
+		return nil, errors.New("unauthorized: invalid or expired token")
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("server returned status %d", resp.StatusCode)
@@ -159,7 +159,7 @@ func FetchServerInfo(serverURL, directToken string) (*ServerInfo, error) {
 		return nil, fmt.Errorf("failed to decode server info: %w", err)
 	}
 	if info.TunnelAddr == "" {
-		return nil, fmt.Errorf("server returned empty tunnel_addr")
+		return nil, errors.New("server returned empty tunnel_addr")
 	}
 	info.AuthToken = token
 

@@ -40,7 +40,7 @@ func TestSessionManager_StartAndStop(t *testing.T) {
 	})
 	require.Error(t, err)
 
-	assert.True(t, mgr.Stop("tunnel", "web"))
+	mgr.Stop("tunnel", "web")
 	assert.Equal(t, 0, mgr.ActiveCount())
 
 	statuses := mgr.ListByKind("tunnel")

@@ -56,9 +56,9 @@ func ParseCIDRList(raw string) ([]net.IPNet, error) {
 // ShareAgent exposes the local network and internet exit from this host over Yamux.
 type ShareAgent struct {
 	cfg      *ShareConfig
-	mu       sync.RWMutex
 	logger   *zap.Logger
 	onStatus StatusHandler
+	mu       sync.RWMutex
 }
 
 // SetLogger overrides the logger used by the share agent.

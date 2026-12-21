@@ -22,22 +22,22 @@ type ForwardPreset struct {
 type AppState struct {
 	ServerURL         string          `json:"serverUrl"`
 	Theme             string          `json:"theme"`
-	MinimizeToTray    bool            `json:"minimizeToTray"`
 	LastShareName     string          `json:"lastShareName"`
-	LastShareCIDRs    []string        `json:"lastShareCidrs"`
 	LastConnectShare  string          `json:"lastConnectShare"`
 	LastConnectListen string          `json:"lastConnectListen"`
 	LastConnectMode   string          `json:"lastConnectMode"`
+	LastShareCIDRs    []string        `json:"lastShareCidrs"`
 	LastConnectRoutes []string        `json:"lastConnectRoutes"`
-	LastConnectDNS    bool            `json:"lastConnectDns"`
 	ForwardPresets    []ForwardPreset `json:"forwardPresets"`
+	MinimizeToTray    bool            `json:"minimizeToTray"`
+	LastConnectDNS    bool            `json:"lastConnectDns"`
 }
 
 // StateStore provides thread-safe persistence for AppState.
 type StateStore struct {
-	mu    sync.RWMutex
 	path  string
 	state AppState
+	mu    sync.RWMutex
 }
 
 // NewStateStore loads AppState from path, falling back to sensible defaults if absent.
@@ -75,9 +75,9 @@ func NewStateStore(path string) (*StateStore, error) {
 	}
 
 	var loaded AppState
-	if err := json.Unmarshal(data, &loaded); err != nil {
+	if unmarshalErr := json.Unmarshal(data, &loaded); unmarshalErr != nil {
 		// Ignore corrupted state and preserve defaults rather than blocking startup.
-		return s, nil
+		return s, nil //nolint:nilerr // gracefully fall back to defaults on corrupted file
 	}
 
 	if !isDevBuild() || loaded.ServerURL == "" {

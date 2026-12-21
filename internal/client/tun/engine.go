@@ -2,6 +2,7 @@ package tun
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -52,20 +53,20 @@ type Config struct {
 
 // Engine manages the OS TUN device, gVisor userspace TCP/IP stack, and OS routing lifecycle.
 type Engine struct {
-	cfg     Config
 	dev     wgtun.Device
-	devName string
 	ep      *channel.Endpoint
 	stk     *stack.Stack
 	cleanup func()
 	cancel  context.CancelFunc
+	devName string
+	cfg     Config
 	once    sync.Once
 }
 
 // Start creates the OS TUN interface, configures OS routing, and starts forwarding TCP + DNS traffic.
 func Start(cfg Config) (*Engine, error) {
 	if cfg.Dial == nil {
-		return nil, fmt.Errorf("tun dial function is required")
+		return nil, errors.New("tun dial function is required")
 	}
 	if cfg.Logger == nil {
 		cfg.Logger = zap.NewNop()

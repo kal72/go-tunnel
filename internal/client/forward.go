@@ -21,12 +21,12 @@ import (
 // through the go-tunnel gateway's HTTPS CONNECT mechanism to a registered TCP tunnel.
 // This is equivalent to: ssh -L <localPort>:<target> ... -N.
 type LocalForwarder struct {
-	mu            sync.RWMutex
 	logger        *zap.Logger
 	onStatus      StatusHandler
 	localAddr     string
 	hostname      string
 	serverAddr    string
+	mu            sync.RWMutex
 	tlsSkipVerify bool
 }
 
@@ -211,7 +211,9 @@ func (f *LocalForwarder) handleConn(ctx context.Context, local net.Conn) {
 	}()
 
 	_, _ = netutil.CopyBuffer(local, remote)
-	<-errc
+	if copyErr := <-errc; copyErr != nil {
+		f.logger.Debug("[forward] relay closed with error", zap.Error(copyErr))
+	}
 
 	f.logger.Info("[forward] session closed", zap.Duration("duration", time.Since(start)))
 }
