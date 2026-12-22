@@ -30,6 +30,11 @@ var (
 	activeDarwinTray   *darwinTrayController
 )
 
+// hasNativeTray reports whether this build provides a native OS system tray icon.
+func hasNativeTray() bool {
+	return true
+}
+
 // NewTrayController returns the native macOS NSStatusBar tray controller.
 func NewTrayController() TrayController {
 	return &darwinTrayController{}

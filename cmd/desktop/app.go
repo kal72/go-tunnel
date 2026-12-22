@@ -123,8 +123,8 @@ func (a *App) beforeClose(_ context.Context) bool {
 	if quitting {
 		return false
 	}
-	if a.store.Get().MinimizeToTray {
-		// Returning true cancels close; Wails HideWindowOnClose hides the window to background.
+	if a.store.Get().MinimizeToTray && hasNativeTray() {
+		// Hide the window instead of exiting so active tunnels and the system tray keep running.
 		a.ctxMu.RLock()
 		ctx := a.ctx
 		a.ctxMu.RUnlock()

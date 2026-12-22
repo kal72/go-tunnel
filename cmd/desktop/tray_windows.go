@@ -165,6 +165,11 @@ var (
 	activeWinTray   *windowsTrayController
 )
 
+// hasNativeTray reports whether this build provides a native OS system tray icon.
+func hasNativeTray() bool {
+	return true
+}
+
 // NewTrayController returns the native Windows Shell_NotifyIconW tray controller.
 func NewTrayController() TrayController {
 	return &windowsTrayController{

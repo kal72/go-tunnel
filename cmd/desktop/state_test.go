@@ -18,7 +18,7 @@ func TestStateStore_DefaultsAndPersistence(t *testing.T) {
 	st := store.Get()
 	assert.Equal(t, defaultServerURL, st.ServerURL)
 	assert.Equal(t, "light", st.Theme)
-	assert.False(t, st.MinimizeToTray)
+	assert.Equal(t, hasNativeTray(), st.MinimizeToTray)
 	assert.Equal(t, "127.0.0.1:1080", st.LastConnectListen)
 
 	err = store.Update(func(s *AppState) {

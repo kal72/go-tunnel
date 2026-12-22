@@ -59,7 +59,7 @@ func NewStateStore(path string) (*StateStore, error) {
 		state: AppState{
 			ServerURL:         defaultServerURL,
 			Theme:             "light",
-			MinimizeToTray:    false,
+			MinimizeToTray:    hasNativeTray(),
 			LastConnectMode:   "proxy",
 			LastConnectListen: "127.0.0.1:1080",
 			LastConnectDNS:    true,
