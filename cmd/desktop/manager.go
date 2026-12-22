@@ -195,15 +195,22 @@ func (m *SessionManager) ListByKind(kind string) []SessionStatus {
 
 // ActiveCount returns the total number of sessions currently connecting, connected, or reconnecting.
 func (m *SessionManager) ActiveCount() int {
+	connected, connecting := m.Summary()
+	return connected + connecting
+}
+
+// Summary returns counts of connected sessions and in-flight connecting/reconnecting sessions.
+func (m *SessionManager) Summary() (connected, connecting int) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	count := 0
 	for _, entry := range m.sessions {
 		switch entry.status.State {
-		case "connecting", "connected", "reconnecting":
-			count++
+		case "connected":
+			connected++
+		case "connecting", "reconnecting":
+			connecting++
 		}
 	}
-	return count
+	return connected, connecting
 }

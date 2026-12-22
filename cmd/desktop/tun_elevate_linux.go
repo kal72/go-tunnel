@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
 )
@@ -11,7 +12,7 @@ func launchElevatedHelper(exe, configPath string) error {
 	if _, err := exec.LookPath("pkexec"); err != nil {
 		return fmt.Errorf("pkexec is required for GUI TUN elevation: %w", err)
 	}
-	cmd := exec.Command("pkexec", exe, tunHelperFlag, "--config", configPath)
+	cmd := exec.CommandContext(context.Background(), "pkexec", exe, tunHelperFlag, "--config", configPath)
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("failed to launch pkexec helper: %w", err)
 	}

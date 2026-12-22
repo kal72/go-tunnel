@@ -73,9 +73,14 @@ func NewApp(store *StateStore) *App {
 	})
 	app.manager = NewSessionManager(func(status SessionStatus) {
 		app.emitEvent("session:update", status)
-		app.tray.UpdateSummary(app.manager.ActiveCount())
+		app.syncTray()
 	})
 	return app
+}
+
+func (a *App) syncTray() {
+	connected, connecting := a.manager.Summary()
+	a.tray.UpdateState(deriveTrayState(connected, connecting), connected, connecting)
 }
 
 func (a *App) startup(ctx context.Context) {
@@ -88,6 +93,25 @@ func (a *App) startup(ctx context.Context) {
 	} else {
 		a.logs.Append("warn", "app", fmt.Sprintf("Using in-memory state: %v", err))
 	}
+
+	a.tray.Start(TrayCallbacks{
+		OnShow: func() {
+			a.ctxMu.RLock()
+			cur := a.ctx
+			a.ctxMu.RUnlock()
+			if cur != nil {
+				runtime.WindowUnminimise(cur)
+				runtime.WindowShow(cur)
+			}
+		},
+		OnDisconnectAll: func() {
+			a.DisconnectAll()
+		},
+		OnQuit: func() {
+			a.QuitApp()
+		},
+	})
+	a.syncTray()
 	a.logs.Append("info", "app", "GoTunnel Desktop started")
 }
 
