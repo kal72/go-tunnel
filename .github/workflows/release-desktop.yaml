@@ -115,8 +115,20 @@ jobs:
           path: dist-desktop/*.dmg
 
   build-windows:
-    name: Build Windows (amd64 NSIS)
+    name: Build Windows (${{ matrix.arch }} NSIS)
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: windows/amd64
+            wintun_arch: amd64
+            output_name: GoTunnel-windows-amd64-setup.exe
+          - arch: '386'
+            platform: windows/386
+            wintun_arch: x86
+            output_name: GoTunnel-windows-386-setup.exe
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -143,13 +155,13 @@ jobs:
           Write-Host "Added NSIS directory to PATH: $nsisDir"
       - name: Install Wails CLI
         run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
-      - name: Download wintun.dll for bundling
+      - name: Download wintun.dll (${{ matrix.wintun_arch }}) for bundling
         shell: pwsh
         run: |
           Invoke-WebRequest -Uri "https://www.wintun.net/builds/wintun-0.14.1.zip" -OutFile "wintun.zip"
           Expand-Archive -Path "wintun.zip" -DestinationPath "wintun-extract" -Force
           New-Item -ItemType Directory -Force -Path "cmd/desktop/build/bin" | Out-Null
-          Copy-Item "wintun-extract/wintun/bin/amd64/wintun.dll" "cmd/desktop/build/bin/wintun.dll"
+          Copy-Item "wintun-extract/wintun/bin/${{ matrix.wintun_arch }}/wintun.dll" "cmd/desktop/build/bin/wintun.dll"
           Remove-Item -Recurse -Force "wintun.zip", "wintun-extract"
       - name: Build Windows App & NSIS Setup Installer
         working-directory: cmd/desktop
@@ -160,6 +172,9 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           SERVER_URL: ${{ secrets.SERVER_URL }}
           WEBUI_DOMAIN: ${{ secrets.WEBUI_DOMAIN }}
+          WIN_ARCH: ${{ matrix.arch }}
+          WIN_PLATFORM: ${{ matrix.platform }}
+          OUTPUT_NAME: ${{ matrix.output_name }}
         run: |
           if ($env:BUILD_TARGET -eq "dev") {
             $ver = "dev"
@@ -184,28 +199,61 @@ jobs:
               throw "Neither SERVER_URL nor WEBUI_DOMAIN secret is set"
             }
           }
-          Write-Host "Building desktop version=$ver defaultServerURL=$targetUrl"
-          wails build -platform windows/amd64 -nsis -ldflags "-X main.desktopVersion=$ver -X main.defaultServerURL=$targetUrl"
-          # Ensure wintun.dll is packaged right beside GoTunnel.exe inside the NSIS installer
-          $nsiPath = "build/windows/installer/project.nsi"
-          if ((Test-Path $nsiPath) -and (Test-Path "build/bin/wintun.dll")) {
-            $nsi = Get-Content $nsiPath -Raw
-            if ($nsi -notmatch "wintun\.dll") {
-              $nsi = $nsi -replace '(File "\$\{ARG_WAILS_AMD64_BINARY\}")', "`$1`r`n    File `"..\..\bin\wintun.dll`""
-              Set-Content -Path $nsiPath -Value $nsi -NoNewline
-              makensis -DARG_WAILS_AMD64_BINARY="..\..\bin\GoTunnel.exe" $nsiPath
+          Write-Host "Building desktop arch=$env:WIN_ARCH version=$ver defaultServerURL=$targetUrl"
+          wails build -platform $env:WIN_PLATFORM -nsis -ldflags "-X main.desktopVersion=$ver -X main.defaultServerURL=$targetUrl"
+
+          $rootDir = (Resolve-Path "../..").Path
+          $distDir = Join-Path $rootDir "dist-desktop"
+          New-Item -ItemType Directory -Force -Path $distDir | Out-Null
+
+          if ($env:WIN_ARCH -eq "amd64") {
+            # Ensure wintun.dll is packaged right beside GoTunnel.exe inside the NSIS installer
+            $nsiPath = "build/windows/installer/project.nsi"
+            if ((Test-Path $nsiPath) -and (Test-Path "build/bin/wintun.dll")) {
+              $nsi = Get-Content $nsiPath -Raw
+              if ($nsi -notmatch "wintun\.dll") {
+                $nsi = $nsi -replace '(File "\$\{ARG_WAILS_AMD64_BINARY\}")', "`$1`r`n    File `"..\..\bin\wintun.dll`""
+                Set-Content -Path $nsiPath -Value $nsi -NoNewline
+                makensis -DARG_WAILS_AMD64_BINARY="..\..\bin\GoTunnel.exe" $nsiPath
+              }
             }
+            $installer = Get-ChildItem "build/bin/*-installer.exe" | Select-Object -First 1
+            if (-not $installer) { throw "NSIS amd64 installer not generated" }
+            Copy-Item $installer.FullName (Join-Path $distDir $env:OUTPUT_NAME)
+          } else {
+            # Wails v2 built-in -nsis skips windows/386; build with dedicated x86 NSIS script.
+            $cleanVer = ($ver -replace '^v', '')
+            if ($cleanVer -match '^(\d+)\.(\d+)\.(\d+)') {
+              $viVer = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
+            } else {
+              $viVer = "0.0.0.0"
+            }
+            $exePath = (Resolve-Path "build/bin/GoTunnel.exe").Path
+            $wintunPath = (Resolve-Path "build/bin/wintun.dll").Path
+            $outPath = Join-Path $distDir $env:OUTPUT_NAME
+            $x86Nsi = Join-Path $rootDir "scripts/desktop/windows-x86-installer.nsi"
+            $makensisArgs = @(
+              "-DARG_BINARY=$exePath",
+              "-DARG_WINTUN=$wintunPath",
+              "-DARG_VERSION=$ver",
+              "-DARG_VI_VERSION=$viVer",
+              "-DARG_OUT=$outPath"
+            )
+            $iconPath = "build/windows/icon.ico"
+            if (Test-Path $iconPath) {
+              $makensisArgs += "-DARG_ICON=$((Resolve-Path $iconPath).Path)"
+            }
+            $wv2Path = "build/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe"
+            if (Test-Path $wv2Path) {
+              $makensisArgs += "-DARG_WEBVIEW2_SETUP=$((Resolve-Path $wv2Path).Path)"
+            }
+            $makensisArgs += $x86Nsi
+            & makensis @makensisArgs
+            if ($LASTEXITCODE -ne 0) { throw "makensis failed for windows/386" }
           }
-      - name: Stage Installer
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "dist-desktop" | Out-Null
-          $installer = Get-ChildItem "cmd/desktop/build/bin/*-installer.exe" | Select-Object -First 1
-          if (-not $installer) { throw "NSIS installer not generated" }
-          Copy-Item $installer.FullName "dist-desktop/GoTunnel-windows-amd64-setup.exe"
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-windows-amd64
+          name: desktop-windows-${{ matrix.arch }}
           path: dist-desktop/*.exe
 
   build-linux:

@@ -110,7 +110,7 @@
           <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Windows</h3>
           <p
             class="text-xs text-gray-500 dark:text-gray-400 mb-6 font-mono bg-blue-50 dark:bg-slate-900/50 p-2 rounded truncate border border-blue-100 dark:border-slate-700">
-            GoTunnel-windows-amd64-setup.exe</p>
+            GoTunnel-windows-{arch}-setup.exe</p>
           <div class="mt-auto space-y-2">
             <a href="/dl/GoTunnel-windows-amd64-setup.exe" download
               class="w-full inline-flex justify-center items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2">
@@ -118,11 +118,16 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              Download Installer (.exe)
+              64-bit / x64 (.exe)
             </a>
-            <p class="text-[11px] text-center text-gray-400 dark:text-gray-500">
-              Includes WebView2 check &amp; <code class="font-mono">wintun.dll</code>
-            </p>
+            <a href="/dl/GoTunnel-windows-386-setup.exe" download
+              class="w-full inline-flex justify-center items-center gap-2 rounded-lg bg-blue-100 dark:bg-blue-900/30 px-4 py-2 text-sm font-semibold text-blue-800 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800/50 transition-colors shadow-sm focus:outline-none">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              32-bit / x86 (.exe)
+            </a>
           </div>
         </div>
 
@@ -142,7 +147,7 @@
             <div class="mt-2 text-sm text-blue-700 dark:text-blue-300 space-y-2">
               <p><strong>macOS (.dmg):</strong> Open the downloaded <code class="bg-white/50 dark:bg-black/20 px-1.5 py-0.5 rounded font-mono text-xs">.dmg</code> file, drag <strong>GoTunnel.app</strong> into the <strong>Applications</strong> folder, then launch it from Spotlight or Launchpad.</p>
               <p><strong>Linux (.AppImage / .deb):</strong> For Debian/Ubuntu run <code class="bg-white/50 dark:bg-black/20 px-1.5 py-0.5 rounded font-mono text-xs">sudo dpkg -i GoTunnel-linux-*.deb</code>. For AppImage run <code class="bg-white/50 dark:bg-black/20 px-1.5 py-0.5 rounded font-mono text-xs">chmod +x GoTunnel-linux-amd64.AppImage &amp;&amp; ./GoTunnel-linux-amd64.AppImage</code>.</p>
-              <p><strong>Windows (.exe):</strong> Run <code class="bg-white/50 dark:bg-black/20 px-1.5 py-0.5 rounded font-mono text-xs">GoTunnel-windows-amd64-setup.exe</code> and follow the setup wizard (automatically installs Start Menu shortcuts and <code class="font-mono text-xs">wintun.dll</code>).</p>
+              <p><strong>Windows (.exe):</strong> Run <code class="bg-white/50 dark:bg-black/20 px-1.5 py-0.5 rounded font-mono text-xs">GoTunnel-windows-*-setup.exe</code> (choose <code class="font-mono text-xs">amd64</code> for 64-bit or <code class="font-mono text-xs">386</code> for 32-bit x86) and follow the setup wizard (automatically installs Start Menu shortcuts and <code class="font-mono text-xs">wintun.dll</code>).</p>
             </div>
           </div>
         </div>

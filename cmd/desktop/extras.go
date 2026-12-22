@@ -38,9 +38,9 @@ type DiagnosticBundle struct {
 	TUNStatus   TUNStatus       `json:"tunStatus"`
 	Tunnels     []SessionStatus `json:"tunnels"`
 	Forwards    []SessionStatus `json:"forwards"`
+	Logs        []LogEntry      `json:"logs"`
 	Share       SessionStatus   `json:"share"`
 	Connect     SessionStatus   `json:"connect"`
-	Logs        []LogEntry      `json:"logs"`
 }
 
 func checkServerVersion(ctx context.Context, serverURL, currentVersion string) (UpdateInfo, error) {
@@ -157,14 +157,27 @@ func (a *App) DownloadWintun() (string, error) {
 		return "", fmt.Errorf("locate executable: %w", err)
 	}
 	targetPath := filepath.Join(filepath.Dir(exe), "wintun.dll")
-	if err := fetchAndExtractWintun(context.Background(), wintunDownloadURL, targetPath); err != nil {
+	if err := fetchAndExtractWintun(context.Background(), wintunDownloadURL, targetPath, goruntime.GOARCH); err != nil {
 		return "", err
 	}
 	a.logs.Append("info", "tun", "Downloaded official wintun.dll to "+targetPath)
 	return targetPath, nil
 }
 
-func fetchAndExtractWintun(ctx context.Context, url, destPath string) error {
+func wintunZipEntry(goarch string) string {
+	switch goarch {
+	case "386":
+		return "wintun/bin/x86/wintun.dll"
+	case "arm64":
+		return "wintun/bin/arm64/wintun.dll"
+	case "arm":
+		return "wintun/bin/arm/wintun.dll"
+	default:
+		return "wintun/bin/amd64/wintun.dll"
+	}
+}
+
+func fetchAndExtractWintun(ctx context.Context, url, destPath, goarch string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return err
@@ -190,7 +203,7 @@ func fetchAndExtractWintun(ctx context.Context, url, destPath string) error {
 		return fmt.Errorf("open wintun zip: %w", err)
 	}
 
-	const wantEntry = "wintun/bin/amd64/wintun.dll"
+	wantEntry := wintunZipEntry(goarch)
 	for _, f := range zr.File {
 		if f.Name != wantEntry {
 			continue

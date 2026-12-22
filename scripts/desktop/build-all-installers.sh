@@ -46,16 +46,28 @@ build_macos_dmg() {
 build_windows_nsis() {
   if ! command -v makensis >/dev/null 2>&1; then
     SKIPPED+=("GoTunnel-windows-amd64-setup.exe (install NSIS first: macOS 'brew install nsis', Ubuntu 'sudo apt install nsis')")
+    SKIPPED+=("GoTunnel-windows-386-setup.exe (install NSIS first: macOS 'brew install nsis', Ubuntu 'sudo apt install nsis')")
     return
   fi
-  echo "==> Building Windows Desktop (amd64) NSIS Setup Installer..."
   local bin_dir="${DESKTOP_DIR}/build/bin"
   mkdir -p "$bin_dir"
-  if [[ ! -f "${bin_dir}/wintun.dll" ]]; then
-    echo "    Downloading official wintun.dll..."
-    (curl -fsSL https://www.wintun.net/builds/wintun-0.14.1.zip -o /tmp/wintun.zip \
-      && unzip -p /tmp/wintun.zip wintun/bin/amd64/wintun.dll > "${bin_dir}/wintun.dll" \
-      && rm -f /tmp/wintun.zip) || echo "    [Warning] Could not download wintun.dll"
+
+  # Cache per-architecture official wintun.dll files so amd64 and x86 never overwrite each other.
+  if [[ ! -f "${bin_dir}/wintun-amd64.dll" || ! -f "${bin_dir}/wintun-x86.dll" ]]; then
+    echo "    Downloading official wintun.dll (amd64 & x86)..."
+    if curl -fsSL https://www.wintun.net/builds/wintun-0.14.1.zip -o /tmp/wintun.zip; then
+      unzip -p /tmp/wintun.zip wintun/bin/amd64/wintun.dll > "${bin_dir}/wintun-amd64.dll" || true
+      unzip -p /tmp/wintun.zip wintun/bin/x86/wintun.dll > "${bin_dir}/wintun-x86.dll" || true
+      rm -f /tmp/wintun.zip
+    else
+      echo "    [Warning] Could not download wintun.dll archive"
+    fi
+  fi
+
+  # 1. Windows amd64 (x64)
+  echo "==> Building Windows Desktop (amd64) NSIS Setup Installer..."
+  if [[ -f "${bin_dir}/wintun-amd64.dll" ]]; then
+    cp "${bin_dir}/wintun-amd64.dll" "${bin_dir}/wintun.dll"
   fi
   (cd "$DESKTOP_DIR" && wails build -platform windows/amd64 -nsis ${LDFLAGS:+-ldflags "$LDFLAGS"})
   local nsi="${DESKTOP_DIR}/build/windows/installer/project.nsi"
@@ -72,6 +84,36 @@ build_windows_nsis() {
     BUILT+=("GoTunnel-windows-amd64-setup.exe")
   else
     SKIPPED+=("GoTunnel-windows-amd64-setup.exe (NSIS output not found)")
+  fi
+
+  # 2. Windows 386 (x86 32-bit) — Wails v2 built-in -nsis skips 386, so invoke dedicated NSIS script.
+  echo "==> Building Windows Desktop (386 / x86) NSIS Setup Installer..."
+  (cd "$DESKTOP_DIR" && wails build -platform windows/386 -nsis ${LDFLAGS:+-ldflags "$LDFLAGS"})
+  local vi_ver="0.0.0.0"
+  local clean_ver="${VERSION#desktop-v}"
+  clean_ver="${clean_ver#v}"
+  if [[ "$clean_ver" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+    vi_ver="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}.0"
+  fi
+  local nsi_args=(
+    "-DARG_BINARY=${bin_dir}/GoTunnel.exe"
+    "-DARG_VERSION=${VERSION}"
+    "-DARG_VI_VERSION=${vi_ver}"
+    "-DARG_OUT=${OUT_DIR}/GoTunnel-windows-386-setup.exe"
+  )
+  if [[ -f "${bin_dir}/wintun-x86.dll" ]]; then
+    nsi_args+=("-DARG_WINTUN=${bin_dir}/wintun-x86.dll")
+  fi
+  if [[ -f "${DESKTOP_DIR}/build/windows/icon.ico" ]]; then
+    nsi_args+=("-DARG_ICON=${DESKTOP_DIR}/build/windows/icon.ico")
+  fi
+  if [[ -f "${DESKTOP_DIR}/build/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe" ]]; then
+    nsi_args+=("-DARG_WEBVIEW2_SETUP=${DESKTOP_DIR}/build/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe")
+  fi
+  if makensis "${nsi_args[@]}" "${ROOT_DIR}/scripts/desktop/windows-x86-installer.nsi"; then
+    BUILT+=("GoTunnel-windows-386-setup.exe")
+  else
+    SKIPPED+=("GoTunnel-windows-386-setup.exe (makensis failed)")
   fi
 }
 

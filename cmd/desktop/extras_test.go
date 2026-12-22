@@ -38,28 +38,74 @@ func TestCheckServerVersion(t *testing.T) {
 	assert.False(t, devInfo.UpdateAvailable)
 }
 
+func TestWintunZipEntry(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		goarch string
+		want   string
+	}{
+		{name: "amd64", goarch: "amd64", want: "wintun/bin/amd64/wintun.dll"},
+		{name: "386 x86", goarch: "386", want: "wintun/bin/x86/wintun.dll"},
+		{name: "arm64", goarch: "arm64", want: "wintun/bin/arm64/wintun.dll"},
+		{name: "arm", goarch: "arm", want: "wintun/bin/arm/wintun.dll"},
+		{name: "fallback", goarch: "", want: "wintun/bin/amd64/wintun.dll"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, wintunZipEntry(tt.goarch))
+		})
+	}
+}
+
 func TestFetchAndExtractWintun(t *testing.T) {
 	t.Parallel()
 
-	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
-	w, err := zw.Create("wintun/bin/amd64/wintun.dll")
-	require.NoError(t, err)
-	_, err = w.Write([]byte("fake-dll-bytes"))
-	require.NoError(t, err)
-	require.NoError(t, zw.Close())
+	tests := []struct {
+		name    string
+		goarch  string
+		entry   string
+		payload string
+	}{
+		{
+			name:    "extracts amd64 dll",
+			goarch:  "amd64",
+			entry:   "wintun/bin/amd64/wintun.dll",
+			payload: "fake-amd64-dll",
+		},
+		{
+			name:    "extracts x86 dll for 386",
+			goarch:  "386",
+			entry:   "wintun/bin/x86/wintun.dll",
+			payload: "fake-x86-dll",
+		},
+	}
 
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write(buf.Bytes())
-	}))
-	t.Cleanup(srv.Close)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			zw := zip.NewWriter(&buf)
+			w, err := zw.Create(tt.entry)
+			require.NoError(t, err)
+			_, err = w.Write([]byte(tt.payload))
+			require.NoError(t, err)
+			require.NoError(t, zw.Close())
 
-	dest := filepath.Join(t.TempDir(), "wintun.dll")
-	require.NoError(t, fetchAndExtractWintun(context.Background(), srv.URL, dest))
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write(buf.Bytes())
+			}))
+			t.Cleanup(srv.Close)
 
-	got, err := os.ReadFile(dest)
-	require.NoError(t, err)
-	assert.Equal(t, "fake-dll-bytes", string(got))
+			dest := filepath.Join(t.TempDir(), "wintun.dll")
+			require.NoError(t, fetchAndExtractWintun(context.Background(), srv.URL, dest, tt.goarch))
+
+			got, err := os.ReadFile(dest)
+			require.NoError(t, err)
+			assert.Equal(t, tt.payload, string(got))
+		})
+	}
 }
 
 func TestApp_BuildDiagnosticsOmitsSecrets(t *testing.T) {
