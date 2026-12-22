@@ -10,8 +10,8 @@ static const int kTrayStateDisconnected = 0;
 static const int kTrayStateConnecting = 1;
 static const int kTrayStateConnected = 2;
 
-static const CGFloat kAlphaDimmed = 0.35;
-static const CGFloat kAlphaPulseLow = 0.42;
+static const CGFloat kAlphaDimmed = 0.45;
+static const CGFloat kAlphaPulseLow = 0.45;
 static const CGFloat kAlphaFull = 1.0;
 
 @interface GTTrayDelegate : NSObject
@@ -117,7 +117,8 @@ void gtTrayInit(const void *iconBytes, size_t iconLen) {
             NSImage *image = [[NSImage alloc] initWithData:iconData];
             if (image != nil) {
                 [image setSize:NSMakeSize(18.0, 18.0)];
-                [image setTemplate:NO];
+                // Template mode lets macOS auto-tint dark black on light menu bars and white on dark menu bars.
+                [image setTemplate:YES];
                 button.image = image;
             }
         }

@@ -16,7 +16,7 @@ import (
 	"unsafe" //nolint:gocritic // false positive alongside cgo import "C"
 )
 
-//go:embed build/trayicon.png
+//go:embed build/trayiconTemplate.png
 var darwinTrayIconPNG []byte
 
 type darwinTrayController struct {
