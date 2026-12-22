@@ -4,7 +4,7 @@ set -euo pipefail
 # Packages GoTunnel.app into a clean, minimalist drag-and-drop macOS DMG installer.
 # Usage: ./scripts/desktop/package-macos-dmg.sh <app_path> <output_dmg> [volume_name]
 
-APP_PATH="${1:-cmd/desktop/build/bin/gotunnel-desktop.app}"
+APP_PATH="${1:-build/bin/gotunnel-desktop.app}"
 OUTPUT_DMG="${2:-downloads/GoTunnel-macos-arm64.dmg}"
 VOLUME_NAME="${3:-GoTunnel}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

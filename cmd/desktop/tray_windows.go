@@ -17,7 +17,7 @@ import (
 	"unsafe"
 )
 
-//go:embed build/trayicon.png
+//go:embed assets/trayicon.png
 var windowsTrayIconPNG []byte
 
 const (

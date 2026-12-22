@@ -105,12 +105,14 @@ jobs:
             fi
           fi
           echo "Building desktop version=${VER} defaultServerURL=${TARGET_URL}"
+          mkdir -p ../../build
+          cp assets/appicon.png ../../build/appicon.png
           wails build -platform ${{ matrix.platform }} -ldflags "-X main.desktopVersion=${VER} -X main.defaultServerURL=${TARGET_URL}"
       - name: Create Drag-and-Drop DMG Installer
         run: |
           chmod +x scripts/desktop/package-macos-dmg.sh
           ./scripts/desktop/package-macos-dmg.sh \
-            cmd/desktop/build/bin/gotunnel-desktop.app \
+            build/bin/gotunnel-desktop.app \
             dist-desktop/GoTunnel-macos-${{ matrix.arch }}.dmg \
             "GoTunnel"
       - uses: actions/upload-artifact@v4
@@ -164,8 +166,9 @@ jobs:
         run: |
           Invoke-WebRequest -Uri "https://www.wintun.net/builds/wintun-0.14.1.zip" -OutFile "wintun.zip"
           Expand-Archive -Path "wintun.zip" -DestinationPath "wintun-extract" -Force
-          New-Item -ItemType Directory -Force -Path "cmd/desktop/build/bin" | Out-Null
-          Copy-Item "wintun-extract/wintun/bin/${{ matrix.wintun_arch }}/wintun.dll" "cmd/desktop/build/bin/wintun.dll"
+          New-Item -ItemType Directory -Force -Path "build/bin" | Out-Null
+          Copy-Item "cmd/desktop/assets/appicon.png" "build/appicon.png" -Force
+          Copy-Item "wintun-extract/wintun/bin/${{ matrix.wintun_arch }}/wintun.dll" "build/bin/wintun.dll"
           Remove-Item -Recurse -Force "wintun.zip", "wintun-extract"
       - name: Build Windows App & NSIS Setup Installer
         working-directory: cmd/desktop
@@ -212,16 +215,18 @@ jobs:
 
           if ($env:WIN_ARCH -eq "amd64") {
             # Ensure wintun.dll is packaged right beside GoTunnel.exe inside the NSIS installer
-            $nsiPath = "build/windows/installer/project.nsi"
-            if ((Test-Path $nsiPath) -and (Test-Path "build/bin/wintun.dll")) {
+            $nsiPath = Join-Path $rootDir "build/windows/installer/project.nsi"
+            $wintunBin = Join-Path $rootDir "build/bin/wintun.dll"
+            $mainExe = Join-Path $rootDir "build/bin/GoTunnel.exe"
+            if ((Test-Path $nsiPath) -and (Test-Path $wintunBin)) {
               $nsi = Get-Content $nsiPath -Raw
               if ($nsi -notmatch "wintun\.dll") {
                 $nsi = $nsi -replace '(File "\$\{ARG_WAILS_AMD64_BINARY\}")', "`$1`r`n    File `"..\..\bin\wintun.dll`""
                 Set-Content -Path $nsiPath -Value $nsi -NoNewline
-                makensis -DARG_WAILS_AMD64_BINARY="..\..\bin\GoTunnel.exe" $nsiPath
+                makensis "-DARG_WAILS_AMD64_BINARY=$mainExe" $nsiPath
               }
             }
-            $installer = Get-ChildItem "build/bin/*-installer.exe" | Select-Object -First 1
+            $installer = Get-ChildItem (Join-Path $rootDir "build/bin/*-installer.exe") | Select-Object -First 1
             if (-not $installer) { throw "NSIS amd64 installer not generated" }
             Copy-Item $installer.FullName (Join-Path $distDir $env:OUTPUT_NAME)
           } else {
@@ -232,8 +237,8 @@ jobs:
             } else {
               $viVer = "0.0.0.0"
             }
-            $exePath = (Resolve-Path "build/bin/GoTunnel.exe").Path
-            $wintunPath = (Resolve-Path "build/bin/wintun.dll").Path
+            $exePath = (Resolve-Path (Join-Path $rootDir "build/bin/GoTunnel.exe")).Path
+            $wintunPath = (Resolve-Path (Join-Path $rootDir "build/bin/wintun.dll")).Path
             $outPath = Join-Path $distDir $env:OUTPUT_NAME
             $x86Nsi = Join-Path $rootDir "scripts/desktop/windows-x86-installer.nsi"
             $makensisArgs = @(
@@ -243,11 +248,11 @@ jobs:
               "-DARG_VI_VERSION=$viVer",
               "-DARG_OUT=$outPath"
             )
-            $iconPath = "build/windows/icon.ico"
+            $iconPath = Join-Path $rootDir "build/windows/icon.ico"
             if (Test-Path $iconPath) {
               $makensisArgs += "-DARG_ICON=$((Resolve-Path $iconPath).Path)"
             }
-            $wv2Path = "build/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe"
+            $wv2Path = Join-Path $rootDir "build/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe"
             if (Test-Path $wv2Path) {
               $makensisArgs += "-DARG_WEBVIEW2_SETUP=$((Resolve-Path $wv2Path).Path)"
             }
@@ -325,6 +330,8 @@ jobs:
             fi
           fi
           echo "Building desktop version=${VER} defaultServerURL=${TARGET_URL}"
+          mkdir -p ../../build
+          cp assets/appicon.png ../../build/appicon.png
           wails build -platform ${{ matrix.platform }} -tags webkit2_41 -ldflags "-X main.desktopVersion=${VER} -X main.defaultServerURL=${TARGET_URL}"
       - name: Package .deb Installer
         env:
@@ -341,8 +348,8 @@ jobs:
           fi
           chmod +x scripts/desktop/package-linux-deb.sh
           ./scripts/desktop/package-linux-deb.sh \
-            cmd/desktop/build/bin/GoTunnel \
-            cmd/desktop/build/appicon.png \
+            build/bin/GoTunnel \
+            cmd/desktop/assets/appicon.png \
             ${{ matrix.arch }} \
             "${VERSION}" \
             dist-desktop/GoTunnel-linux-${{ matrix.arch }}.deb
@@ -350,9 +357,9 @@ jobs:
         if: matrix.appimage == true
         run: |
           mkdir -p AppDir/usr/bin AppDir/usr/share/icons/hicolor/512x512/apps AppDir/usr/share/applications
-          cp cmd/desktop/build/bin/GoTunnel AppDir/usr/bin/gotunnel-desktop
-          cp cmd/desktop/build/appicon.png AppDir/gotunnel-desktop.png
-          cp cmd/desktop/build/appicon.png AppDir/usr/share/icons/hicolor/512x512/apps/gotunnel-desktop.png
+          cp build/bin/GoTunnel AppDir/usr/bin/gotunnel-desktop
+          cp cmd/desktop/assets/appicon.png AppDir/gotunnel-desktop.png
+          cp cmd/desktop/assets/appicon.png AppDir/usr/share/icons/hicolor/512x512/apps/gotunnel-desktop.png
           cat > AppDir/gotunnel-desktop.desktop <<'DESKTOP'
           [Desktop Entry]
           Name=GoTunnel

@@ -41,10 +41,8 @@ config.yaml
 tmp
 downloads
 
-# Desktop GUI build outputs
+# Desktop GUI build outputs (all Wails build files live at root ./build/)
+build/
 cmd/desktop/frontend/node_modules/
 cmd/desktop/frontend/dist/
 cmd/desktop/frontend/wailsjs/
-cmd/desktop/build/bin/
-cmd/desktop/build/darwin/
-cmd/desktop/build/windows/

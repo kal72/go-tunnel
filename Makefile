@@ -85,10 +85,12 @@ run-proxy:
 
 desktop-dev:
 	@echo "Starting GoTunnel Desktop (Wails dev)..."
+	@mkdir -p build && cp cmd/desktop/assets/appicon.png build/appicon.png
 	cd cmd/desktop && wails dev
 
 build-desktop:
 	@echo "Building GoTunnel Desktop app ($(VERSION))..."
+	@mkdir -p build && cp cmd/desktop/assets/appicon.png build/appicon.png
 	cd cmd/desktop && wails build -ldflags "-X main.desktopVersion=$(VERSION) -X main.defaultServerURL=$(SERVER_URL)"
 
 build-desktop-installers:
@@ -116,8 +118,9 @@ podman-stop:
 	@podman rm $(CONTAINER_NAME) >/dev/null 2>&1 || true
 
 clean:
-	@echo "Cleaning up binaries..."
-	rm -f $(SERVER_BINARY) $(WEBUI_BINARY) $(CLIENT_BINARY)
+	@echo "Cleaning up binaries and build artifacts..."
+	rm -f $(SERVER_BINARY) $(PROXY_BINARY) $(WEBUI_BINARY) $(CLIENT_BINARY)
+	rm -rf build
 
 migrate-up:
 	@echo "Running migrations up..."

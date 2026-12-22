@@ -10,7 +10,11 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DESKTOP_DIR="${ROOT_DIR}/cmd/desktop"
+BUILD_DIR="${ROOT_DIR}/build"
+ASSETS_DIR="${DESKTOP_DIR}/assets"
 OUT_DIR="${ROOT_DIR}/downloads"
+mkdir -p "$BUILD_DIR"
+cp "${ASSETS_DIR}/appicon.png" "${BUILD_DIR}/appicon.png"
 VERSION="${VERSION:-dev}"
 SERVER_URL="${SERVER_URL:-}"
 LDFLAGS=""
@@ -37,7 +41,7 @@ build_macos_dmg() {
   echo "==> Building macOS Desktop (${arch}) .dmg..."
   (cd "$DESKTOP_DIR" && wails build -platform "darwin/${arch}" ${LDFLAGS:+-ldflags "$LDFLAGS"})
   "${ROOT_DIR}/scripts/desktop/package-macos-dmg.sh" \
-    "${DESKTOP_DIR}/build/bin/gotunnel-desktop.app" \
+    "${BUILD_DIR}/bin/gotunnel-desktop.app" \
     "${OUT_DIR}/GoTunnel-macos-${arch}.dmg" \
     "GoTunnel"
   BUILT+=("GoTunnel-macos-${arch}.dmg")
@@ -49,7 +53,7 @@ build_windows_nsis() {
     SKIPPED+=("GoTunnel-windows-386-setup.exe (install NSIS first: macOS 'brew install nsis', Ubuntu 'sudo apt install nsis')")
     return
   fi
-  local bin_dir="${DESKTOP_DIR}/build/bin"
+  local bin_dir="${BUILD_DIR}/bin"
   mkdir -p "$bin_dir"
 
   # Cache per-architecture official wintun.dll files so amd64 and x86 never overwrite each other.
@@ -70,7 +74,7 @@ build_windows_nsis() {
     cp "${bin_dir}/wintun-amd64.dll" "${bin_dir}/wintun.dll"
   fi
   (cd "$DESKTOP_DIR" && wails build -platform windows/amd64 -nsis ${LDFLAGS:+-ldflags "$LDFLAGS"})
-  local nsi="${DESKTOP_DIR}/build/windows/installer/project.nsi"
+  local nsi="${BUILD_DIR}/windows/installer/project.nsi"
   if [[ -f "$nsi" && -f "${bin_dir}/wintun.dll" ]] && ! grep -q "wintun.dll" "$nsi"; then
     # Inject wintun.dll right after the main executable so Setup installs it alongside GoTunnel.exe
     sed -i.bak 's|File "${ARG_WAILS_AMD64_BINARY}"|File "${ARG_WAILS_AMD64_BINARY}"\n    File "..\\..\\bin\\wintun.dll"|g' "$nsi"
@@ -104,11 +108,11 @@ build_windows_nsis() {
   if [[ -f "${bin_dir}/wintun-x86.dll" ]]; then
     nsi_args+=("-DARG_WINTUN=${bin_dir}/wintun-x86.dll")
   fi
-  if [[ -f "${DESKTOP_DIR}/build/windows/icon.ico" ]]; then
-    nsi_args+=("-DARG_ICON=${DESKTOP_DIR}/build/windows/icon.ico")
+  if [[ -f "${BUILD_DIR}/windows/icon.ico" ]]; then
+    nsi_args+=("-DARG_ICON=${BUILD_DIR}/windows/icon.ico")
   fi
-  if [[ -f "${DESKTOP_DIR}/build/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe" ]]; then
-    nsi_args+=("-DARG_WEBVIEW2_SETUP=${DESKTOP_DIR}/build/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe")
+  if [[ -f "${BUILD_DIR}/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe" ]]; then
+    nsi_args+=("-DARG_WEBVIEW2_SETUP=${BUILD_DIR}/windows/installer/tmp/MicrosoftEdgeWebview2Setup.exe")
   fi
   if makensis "${nsi_args[@]}" "${ROOT_DIR}/scripts/desktop/windows-x86-installer.nsi"; then
     BUILT+=("GoTunnel-windows-386-setup.exe")
@@ -123,8 +127,8 @@ build_linux_packages() {
   (cd "$DESKTOP_DIR" && wails build -platform "linux/${arch}" -tags webkit2_41 ${LDFLAGS:+-ldflags "$LDFLAGS"})
   if command -v dpkg-deb >/dev/null 2>&1; then
     "${ROOT_DIR}/scripts/desktop/package-linux-deb.sh" \
-      "${DESKTOP_DIR}/build/bin/GoTunnel" \
-      "${DESKTOP_DIR}/build/appicon.png" \
+      "${BUILD_DIR}/bin/GoTunnel" \
+      "${ASSETS_DIR}/appicon.png" \
       "$arch" \
       "$VERSION" \
       "${OUT_DIR}/GoTunnel-linux-${arch}.deb"
