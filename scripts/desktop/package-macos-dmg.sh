@@ -55,6 +55,7 @@ if [[ -f "$APP_ICNS" ]]; then
 fi
 
 # Create temporary read-write DMG so Finder saves .DS_Store
+echo "==> Creating temporary read-write DMG..."
 hdiutil create \
   -volname "$VOLUME_NAME" \
   -srcfolder "$STAGING_DIR" \
@@ -62,6 +63,7 @@ hdiutil create \
   -format UDRW \
   "$RW_DMG" >/dev/null
 
+echo "==> Attaching temporary DMG..."
 MOUNT_INFO="$(hdiutil attach -readwrite -noverify -noautoopen "$RW_DMG")"
 MOUNT_DIR="$(echo "$MOUNT_INFO" | awk '/\/Volumes\// {print substr($0, index($0, "/Volumes/"))}' | head -n1)"
 
@@ -75,42 +77,56 @@ if [[ -n "$MOUNT_DIR" ]]; then
     chflags hidden "$MOUNT_DIR/.VolumeIcon.icns" 2>/dev/null || true
   fi
 
-  osascript <<APPLESCRIPT || echo "Warning: Finder layout styling skipped (headless environment)"
-tell application "Finder"
-  tell disk "$VOLUME_NAME"
-    open
-    set current view of container window to icon view
-    set toolbar visible of container window to false
-    set statusbar visible of container window to false
-    set the bounds of container window to {300, 200, 900, 560}
-    set viewOptions to the icon view options of container window
-    set arrangement of viewOptions to not arranged
-    set icon size of viewOptions to 104
-    set text size of viewOptions to 13
-    set label position of viewOptions to bottom
-    set shows item info of viewOptions to false
-    set background picture of viewOptions to file ".background:dmg-bg.png"
-    set position of item "GoTunnel.app" of container window to {170, 162}
-    set position of item "Applications" of container window to {430, 162}
-    try
-      set sidebar width of container window to 0
-    end try
-    close
-    open
-    update without registering applications
-    delay 2
+  if [[ "${SKIP_FINDER_LAYOUT:-0}" == "1" ]]; then
+    echo "==> Skipping Finder layout styling (SKIP_FINDER_LAYOUT=1)"
+  else
+    echo "==> Applying Finder DMG layout (max 25s timeout)..."
+    TMP_APPLESCRIPT="$(mktemp)"
+    cat > "$TMP_APPLESCRIPT" <<APPLESCRIPT
+with timeout of 20 seconds
+  tell application "Finder"
+    tell disk "$VOLUME_NAME"
+      open
+      set current view of container window to icon view
+      set toolbar visible of container window to false
+      set statusbar visible of container window to false
+      set the bounds of container window to {300, 200, 900, 560}
+      set viewOptions to the icon view options of container window
+      set arrangement of viewOptions to not arranged
+      set icon size of viewOptions to 104
+      set text size of viewOptions to 13
+      set label position of viewOptions to bottom
+      set shows item info of viewOptions to false
+      set background picture of viewOptions to file ".background:dmg-bg.png"
+      set position of item "GoTunnel.app" of container window to {170, 162}
+      set position of item "Applications" of container window to {430, 162}
+      try
+        set sidebar width of container window to 0
+      end try
+      close
+      open
+      update without registering applications
+      delay 2
+    end tell
   end tell
-end tell
+end timeout
 APPLESCRIPT
+    # Use perl alarm as a hard timeout because macOS lacks GNU timeout and Finder can hang in headless CI.
+    perl -e 'alarm 25; exec @ARGV' osascript "$TMP_APPLESCRIPT" \
+      || echo "Warning: Finder layout styling skipped or timed out (headless environment)"
+    rm -f "$TMP_APPLESCRIPT"
+  fi
 fi
 
+echo "==> Detaching temporary DMG..."
 sync
 sleep 1
-hdiutil detach "$MOUNT_DIR" >/dev/null
+hdiutil detach "$MOUNT_DIR" >/dev/null || hdiutil detach -force "$MOUNT_DIR" >/dev/null
 MOUNT_DIR=""
 
+echo "==> Compressing final DMG..."
 mkdir -p "$(dirname "$OUTPUT_DMG")"
 rm -f "$OUTPUT_DMG"
-hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$OUTPUT_DMG" >/dev/null
+hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=6 -o "$OUTPUT_DMG" >/dev/null
 
 echo "Created macOS installer: $OUTPUT_DMG"
