@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -38,6 +39,27 @@ func TestStateStore_DefaultsAndPersistence(t *testing.T) {
 	assert.Equal(t, "dark", got.Theme)
 	require.Len(t, got.ForwardPresets, 1)
 	assert.Equal(t, "Office RDP", got.ForwardPresets[0].Label)
+}
+
+func TestStateStore_MigratesLegacyMinimizeToTray(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "gui-state.json")
+	legacy := []byte(`{"serverUrl":"https://gotunnel.example.com","theme":"dark","minimizeToTray":false}`)
+	require.NoError(t, os.WriteFile(path, legacy, 0o600))
+
+	store, err := NewStateStore(path)
+	require.NoError(t, err)
+	assert.Equal(t, hasNativeTray(), store.Get().MinimizeToTray)
+	assert.Equal(t, currentStateVersion, store.Get().StateVersion)
+
+	// Explicitly disabling after migration must persist across reloads.
+	require.NoError(t, store.Update(func(s *AppState) {
+		s.MinimizeToTray = false
+	}))
+	reloaded, err := NewStateStore(path)
+	require.NoError(t, err)
+	assert.False(t, reloaded.Get().MinimizeToTray)
 }
 
 func TestLogHub_BoundedBufferAndZapIntegration(t *testing.T) {

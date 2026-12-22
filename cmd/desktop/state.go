@@ -18,6 +18,8 @@ type ForwardPreset struct {
 	LocalPort  int    `json:"localPort"`
 }
 
+const currentStateVersion = 2
+
 // AppState stores non-sensitive desktop preferences and saved presets locally.
 type AppState struct {
 	ServerURL         string          `json:"serverUrl"`
@@ -29,6 +31,7 @@ type AppState struct {
 	LastShareCIDRs    []string        `json:"lastShareCidrs"`
 	LastConnectRoutes []string        `json:"lastConnectRoutes"`
 	ForwardPresets    []ForwardPreset `json:"forwardPresets"`
+	StateVersion      int             `json:"stateVersion,omitempty"`
 	MinimizeToTray    bool            `json:"minimizeToTray"`
 	LastConnectDNS    bool            `json:"lastConnectDns"`
 }
@@ -59,6 +62,7 @@ func NewStateStore(path string) (*StateStore, error) {
 		state: AppState{
 			ServerURL:         defaultServerURL,
 			Theme:             "light",
+			StateVersion:      currentStateVersion,
 			MinimizeToTray:    hasNativeTray(),
 			LastConnectMode:   "proxy",
 			LastConnectListen: "127.0.0.1:1080",
@@ -92,7 +96,20 @@ func NewStateStore(path string) (*StateStore, error) {
 	if loaded.LastConnectMode == "" {
 		loaded.LastConnectMode = "proxy"
 	}
+	migrated := false
+	if loaded.StateVersion < currentStateVersion {
+		// Older builds persisted minimizeToTray=false before native tray support existed.
+		// Migrate once to keep running in the tray; explicit toggles afterward are preserved.
+		if hasNativeTray() {
+			loaded.MinimizeToTray = true
+		}
+		loaded.StateVersion = currentStateVersion
+		migrated = true
+	}
 	s.state = loaded
+	if migrated {
+		_ = s.saveLocked()
+	}
 	return s, nil
 }
 

@@ -24,6 +24,7 @@ func main() {
 		state: AppState{
 			ServerURL:         defaultServerURL,
 			Theme:             "light",
+			StateVersion:      currentStateVersion,
 			MinimizeToTray:    hasNativeTray(),
 			LastConnectMode:   "proxy",
 			LastConnectListen: "127.0.0.1:1080",
