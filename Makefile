@@ -88,12 +88,12 @@ desktop-dev:
 	cd cmd/desktop && wails dev
 
 build-desktop:
-	@echo "Building GoTunnel Desktop app..."
-	cd cmd/desktop && wails build
+	@echo "Building GoTunnel Desktop app ($(VERSION))..."
+	cd cmd/desktop && wails build -ldflags "-X main.desktopVersion=$(VERSION) -X main.defaultServerURL=$(SERVER_URL)"
 
 build-desktop-installers:
-	@echo "Building GoTunnel Desktop GUI installers to ./downloads..."
-	VERSION=$(VERSION) ./scripts/desktop/build-all-installers.sh
+	@echo "Building GoTunnel Desktop GUI installers ($(VERSION)) to ./downloads..."
+	VERSION=$(VERSION) SERVER_URL=$(SERVER_URL) ./scripts/desktop/build-all-installers.sh
 
 # Podman Targets
 deploy: podman-stop podman-build podman-run

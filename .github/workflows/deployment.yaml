@@ -19,7 +19,11 @@ on:
           - production
           - staging
       cli_version:
-        description: "CLI Client Version override (leave blank for auto tag / 'dev')"
+        description: "CLI Client version (leave blank to skip build-cli)"
+        required: false
+        type: string
+      desktop_version:
+        description: "Desktop Client version (e.g. dev or 1.0.0; leave blank to skip build-desktop)"
         required: false
         type: string
 
@@ -27,6 +31,34 @@ env:
   CLI_VERSION: ${{ github.event.inputs.cli_version != '' && github.event.inputs.cli_version || (github.ref_type == 'tag' && github.ref_name || 'dev') }}
 
 jobs:
+
+  # ========== SHARED CLI & DESKTOP STAGE (PARALLEL) ==========
+  build-cli:
+    name: Build CLI
+    if: inputs.cli_version != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build CLI Clients
+        run: |
+          docker run --rm -v $(pwd):/app -w /app -e SERVER_URL="https://${{ secrets.WEBUI_DOMAIN }}" -e VERSION="${{ inputs.cli_version }}" golang:1.27-alpine sh -c "apk add --no-cache make curl unzip && make build-clients"
+      - name: Upload CLI Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-downloads
+          path: downloads/
+
+  build-desktop:
+    name: Build Desktop
+    if: inputs.desktop_version != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-desktop.yaml
+    with:
+      target: ${{ github.event.inputs.target }}
+      version: ${{ inputs.desktop_version }}
+      deploy_vps: false
+    secrets: inherit
 
   # ========== MANUAL DEV ==========
   build-dev:
@@ -56,15 +88,33 @@ jobs:
           keep-younger-than: 1 # Prevent deleting manifests/attestations from the active build
 
   deploy-dev:
-    if: ${{ github.event.inputs.target == 'dev' }}
-    needs: build-dev
+    if: >-
+      !cancelled() &&
+      github.event.inputs.target == 'dev' &&
+      needs.build-dev.result == 'success' &&
+      (needs.build-cli.result == 'success' || needs.build-cli.result == 'skipped') &&
+      (needs.build-desktop.result == 'success' || needs.build-desktop.result == 'skipped')
+    needs: [build-dev, build-cli, build-desktop]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - name: Build Clients
-        run: |
-          docker run --rm -v $(pwd):/app -w /app -e SERVER_URL="https://${{ secrets.WEBUI_DOMAIN }}" -e VERSION="${{ env.CLI_VERSION }}" golang:1.27-alpine sh -c "apk add --no-cache make curl unzip && make build-clients"
+      - name: Download CLI artifacts
+        if: inputs.cli_version != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: cli-downloads
+          path: downloads
+      - name: Download Desktop artifacts
+        if: inputs.desktop_version != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: downloads
+          merge-multiple: true
+      - name: List staged downloads
+        if: inputs.cli_version != '' || inputs.desktop_version != ''
+        run: ls -lh downloads/
       - name: Copy binaries to VPS
+        if: inputs.cli_version != '' || inputs.desktop_version != ''
         uses: appleboy/scp-action@v1
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -194,15 +244,33 @@ jobs:
 
 
   deploy-release:
-    if: ${{ github.event.inputs.target == 'release' }}
-    needs: build-release
+    if: >-
+      !cancelled() &&
+      github.event.inputs.target == 'release' &&
+      needs.build-release.result == 'success' &&
+      (needs.build-cli.result == 'success' || needs.build-cli.result == 'skipped') &&
+      (needs.build-desktop.result == 'success' || needs.build-desktop.result == 'skipped')
+    needs: [build-release, build-cli, build-desktop]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - name: Build Clients
-        run: |
-          docker run --rm -v $(pwd):/app -w /app -e SERVER_URL="https://${{ secrets.WEBUI_DOMAIN }}" -e VERSION="${{ env.CLI_VERSION }}" golang:1.27-alpine sh -c "apk add --no-cache make curl unzip && make build-clients"
+      - name: Download CLI artifacts
+        if: inputs.cli_version != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: cli-downloads
+          path: downloads
+      - name: Download Desktop artifacts
+        if: inputs.desktop_version != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: downloads
+          merge-multiple: true
+      - name: List staged downloads
+        if: inputs.cli_version != '' || inputs.desktop_version != ''
+        run: ls -lh downloads/
       - name: Copy binaries to VPS
+        if: inputs.cli_version != '' || inputs.desktop_version != ''
         uses: appleboy/scp-action@v1
         with:
           host: ${{ secrets.VPS_HOST }}

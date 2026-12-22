@@ -4,12 +4,36 @@ on:
   push:
     tags:
       - 'desktop-v*'
+  workflow_call:
+    inputs:
+      target:
+        description: 'Build target (dev or release)'
+        required: true
+        type: string
+      version:
+        description: 'Version label for release (ignored when target is dev)'
+        required: false
+        type: string
+        default: ''
+      deploy_vps:
+        description: 'Upload built installers to VPS downloads directory'
+        required: false
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
+      target:
+        description: 'Build target (dev enables editable Server URL)'
+        required: true
+        type: choice
+        default: dev
+        options:
+          - dev
+          - release
       version:
-        description: 'Version label (e.g. 1.0.0)'
+        description: 'Version label for release (e.g. 1.0.0; ignored when target is dev)'
         required: false
-        default: '0.1.0'
+        default: ''
       deploy_vps:
         description: 'Upload built installers to VPS downloads directory'
         required: false
@@ -17,7 +41,7 @@ on:
         default: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-macos:
@@ -47,11 +71,37 @@ jobs:
       - name: Build macOS App Bundle
         working-directory: cmd/desktop
         env:
+          BUILD_TARGET: ${{ inputs.target }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
           SERVER_URL: ${{ secrets.SERVER_URL }}
+          WEBUI_DOMAIN: ${{ secrets.WEBUI_DOMAIN }}
         run: |
-          VER="${{ github.event.inputs.version || github.ref_name }}"
-          VER="${VER#desktop-v}"
-          wails build -platform ${{ matrix.platform }} -ldflags "-X main.desktopVersion=${VER} -X main.defaultServerURL=${SERVER_URL}"
+          if [ "${BUILD_TARGET}" = "dev" ]; then
+            VER="dev"
+          elif [ -n "${INPUT_VERSION}" ]; then
+            VER="${INPUT_VERSION#desktop-v}"
+          else
+            VER="${REF_NAME#desktop-v}"
+          fi
+          TARGET_URL="${SERVER_URL}"
+          if [ -z "${TARGET_URL}" ] && [ -n "${WEBUI_DOMAIN}" ]; then
+            case "${WEBUI_DOMAIN}" in
+              http://*|https://*) TARGET_URL="${WEBUI_DOMAIN}" ;;
+              *) TARGET_URL="https://${WEBUI_DOMAIN}" ;;
+            esac
+          fi
+          TARGET_URL="${TARGET_URL%/}"
+          if [ -z "${TARGET_URL}" ]; then
+            if [ "${BUILD_TARGET}" = "dev" ]; then
+              TARGET_URL="http://localhost:8080"
+            else
+              echo "Error: Neither SERVER_URL nor WEBUI_DOMAIN secret is set" >&2
+              exit 1
+            fi
+          fi
+          echo "Building desktop version=${VER} defaultServerURL=${TARGET_URL}"
+          wails build -platform ${{ matrix.platform }} -ldflags "-X main.desktopVersion=${VER} -X main.defaultServerURL=${TARGET_URL}"
       - name: Create Drag-and-Drop DMG Installer
         run: |
           chmod +x scripts/desktop/package-macos-dmg.sh
@@ -105,10 +155,37 @@ jobs:
         working-directory: cmd/desktop
         shell: pwsh
         env:
+          BUILD_TARGET: ${{ inputs.target }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
           SERVER_URL: ${{ secrets.SERVER_URL }}
+          WEBUI_DOMAIN: ${{ secrets.WEBUI_DOMAIN }}
         run: |
-          $ver = "${{ github.event.inputs.version || github.ref_name }}" -replace '^desktop-v', ''
-          wails build -platform windows/amd64 -nsis -ldflags "-X main.desktopVersion=$ver -X main.defaultServerURL=$env:SERVER_URL"
+          if ($env:BUILD_TARGET -eq "dev") {
+            $ver = "dev"
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) {
+            $ver = $env:INPUT_VERSION -replace '^desktop-v', ''
+          } else {
+            $ver = $env:REF_NAME -replace '^desktop-v', ''
+          }
+          $targetUrl = $env:SERVER_URL
+          if ([string]::IsNullOrWhiteSpace($targetUrl) -and -not [string]::IsNullOrWhiteSpace($env:WEBUI_DOMAIN)) {
+            if ($env:WEBUI_DOMAIN -match '^https?://') {
+              $targetUrl = $env:WEBUI_DOMAIN
+            } else {
+              $targetUrl = "https://$($env:WEBUI_DOMAIN)"
+            }
+          }
+          $targetUrl = $targetUrl.TrimEnd('/')
+          if ([string]::IsNullOrWhiteSpace($targetUrl)) {
+            if ($env:BUILD_TARGET -eq "dev") {
+              $targetUrl = "http://localhost:8080"
+            } else {
+              throw "Neither SERVER_URL nor WEBUI_DOMAIN secret is set"
+            }
+          }
+          Write-Host "Building desktop version=$ver defaultServerURL=$targetUrl"
+          wails build -platform windows/amd64 -nsis -ldflags "-X main.desktopVersion=$ver -X main.defaultServerURL=$targetUrl"
           # Ensure wintun.dll is packaged right beside GoTunnel.exe inside the NSIS installer
           $nsiPath = "build/windows/installer/project.nsi"
           if ((Test-Path $nsiPath) -and (Test-Path "build/bin/wintun.dll")) {
@@ -166,14 +243,50 @@ jobs:
       - name: Build Linux Binary
         working-directory: cmd/desktop
         env:
+          BUILD_TARGET: ${{ inputs.target }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
           SERVER_URL: ${{ secrets.SERVER_URL }}
+          WEBUI_DOMAIN: ${{ secrets.WEBUI_DOMAIN }}
         run: |
-          VER="${{ github.event.inputs.version || github.ref_name }}"
-          VER="${VER#desktop-v}"
-          wails build -platform ${{ matrix.platform }} -tags webkit2_41 -ldflags "-X main.desktopVersion=${VER} -X main.defaultServerURL=${SERVER_URL}"
+          if [ "${BUILD_TARGET}" = "dev" ]; then
+            VER="dev"
+          elif [ -n "${INPUT_VERSION}" ]; then
+            VER="${INPUT_VERSION#desktop-v}"
+          else
+            VER="${REF_NAME#desktop-v}"
+          fi
+          TARGET_URL="${SERVER_URL}"
+          if [ -z "${TARGET_URL}" ] && [ -n "${WEBUI_DOMAIN}" ]; then
+            case "${WEBUI_DOMAIN}" in
+              http://*|https://*) TARGET_URL="${WEBUI_DOMAIN}" ;;
+              *) TARGET_URL="https://${WEBUI_DOMAIN}" ;;
+            esac
+          fi
+          TARGET_URL="${TARGET_URL%/}"
+          if [ -z "${TARGET_URL}" ]; then
+            if [ "${BUILD_TARGET}" = "dev" ]; then
+              TARGET_URL="http://localhost:8080"
+            else
+              echo "Error: Neither SERVER_URL nor WEBUI_DOMAIN secret is set" >&2
+              exit 1
+            fi
+          fi
+          echo "Building desktop version=${VER} defaultServerURL=${TARGET_URL}"
+          wails build -platform ${{ matrix.platform }} -tags webkit2_41 -ldflags "-X main.desktopVersion=${VER} -X main.defaultServerURL=${TARGET_URL}"
       - name: Package .deb Installer
+        env:
+          BUILD_TARGET: ${{ inputs.target }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          VERSION="${{ github.event.inputs.version || github.ref_name }}"
+          if [ "${BUILD_TARGET}" = "dev" ]; then
+            VERSION="dev"
+          elif [ -n "${INPUT_VERSION}" ]; then
+            VERSION="${INPUT_VERSION}"
+          else
+            VERSION="${REF_NAME}"
+          fi
           chmod +x scripts/desktop/package-linux-deb.sh
           ./scripts/desktop/package-linux-deb.sh \
             cmd/desktop/build/bin/GoTunnel \
@@ -211,9 +324,11 @@ jobs:
           path: dist-desktop/*
 
   publish-release:
-    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v')
     needs: [build-macos, build-windows, build-linux]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -226,7 +341,7 @@ jobs:
 
   deploy-vps:
     name: Upload Installers to VPS
-    if: startsWith(github.ref, 'refs/tags/desktop-v') || inputs.deploy_vps == true
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v')) || inputs.deploy_vps == true
     needs: [build-macos, build-windows, build-linux]
     runs-on: ubuntu-latest
     steps:

@@ -30,6 +30,19 @@ trap cleanup EXIT
 cp -R "$APP_PATH" "$STAGING_DIR/GoTunnel.app"
 ln -s /Applications "$STAGING_DIR/Applications"
 
+# Ad-hoc sign when not already signed with a Developer ID certificate so Apple Silicon
+# validates bundle integrity (avoids "app is damaged" errors).
+if command -v codesign >/dev/null 2>&1; then
+  CODESIGN_INFO="$(codesign --display --verbose=2 "$STAGING_DIR/GoTunnel.app" 2>&1 || true)"
+  if ! grep -q "Authority=" <<<"$CODESIGN_INFO"; then
+    echo "Ad-hoc signing GoTunnel.app..."
+    codesign --force --deep --sign - "$STAGING_DIR/GoTunnel.app"
+    codesign --verify --deep --strict "$STAGING_DIR/GoTunnel.app"
+  else
+    echo "GoTunnel.app already signed with a certificate; skipping ad-hoc signing."
+  fi
+fi
+
 if [[ -f "$BG_IMAGE" ]]; then
   mkdir -p "$STAGING_DIR/.background"
   cp "$BG_IMAGE" "$STAGING_DIR/.background/dmg-bg.png"

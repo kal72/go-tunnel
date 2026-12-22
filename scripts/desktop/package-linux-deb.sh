@@ -13,6 +13,11 @@ OUTPUT_DEB="${5:?output deb path required}"
 # Strip leading 'v' or 'desktop-v' prefix so Debian version policy is satisfied
 VERSION="${VERSION#desktop-v}"
 VERSION="${VERSION#v}"
+# Debian package versions must start with a digit (e.g. "dev" -> "0.0.0~dev").
+if [[ ! "$VERSION" =~ ^[0-9] ]]; then
+  SANITIZED_SUFFIX="$(echo "$VERSION" | tr -c 'A-Za-z0-9.+~-' '-' | sed 's/^-*//;s/-*$//')"
+  VERSION="0.0.0~${SANITIZED_SUFFIX:-dev}"
+fi
 
 PKG_DIR="$(mktemp -d)"
 trap 'rm -rf "$PKG_DIR"' EXIT

@@ -11,14 +11,14 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DESKTOP_DIR="${ROOT_DIR}/cmd/desktop"
 OUT_DIR="${ROOT_DIR}/downloads"
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-dev}"
 SERVER_URL="${SERVER_URL:-}"
 LDFLAGS=""
-if [[ -n "$VERSION" && "$VERSION" != "dev" ]]; then
+if [[ -n "$VERSION" ]]; then
   LDFLAGS="-X main.desktopVersion=${VERSION}"
-  if [[ -n "$SERVER_URL" ]]; then
-    LDFLAGS="${LDFLAGS} -X main.defaultServerURL=${SERVER_URL}"
-  fi
+fi
+if [[ -n "$SERVER_URL" ]]; then
+  LDFLAGS="${LDFLAGS:+${LDFLAGS} }-X main.defaultServerURL=${SERVER_URL}"
 fi
 HOST_OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
 HOST_ARCH="$(go env GOARCH)"
