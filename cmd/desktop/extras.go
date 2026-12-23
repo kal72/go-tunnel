@@ -86,7 +86,15 @@ func checkServerVersion(ctx context.Context, serverURL, currentVersion string) (
 func (a *App) CheckForUpdate() (UpdateInfo, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
-	return checkServerVersion(ctx, a.store.Get().ServerURL, desktopVersion)
+	info, err := checkServerVersion(ctx, a.store.Get().ServerURL, desktopVersion)
+	if err != nil {
+		return UpdateInfo{}, a.redactErr(err)
+	}
+	if !isDevBuild() && info.DownloadURL != "" && a.redactText(info.DownloadURL) != info.DownloadURL {
+		// Hide download links hosted on the private Web UI server outside dev builds.
+		info.DownloadURL = ""
+	}
+	return info, nil
 }
 
 func (a *App) buildDiagnostics() DiagnosticBundle {

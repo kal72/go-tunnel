@@ -71,11 +71,31 @@ func NewApp(store *StateStore) *App {
 	app.logs = NewLogHub(func(entry LogEntry) {
 		app.emitEvent("log:entry", entry)
 	})
+	app.logs.SetRedactor(app.redactText)
 	app.manager = NewSessionManager(func(status SessionStatus) {
 		app.emitEvent("session:update", status)
 		app.syncTray()
 	})
+	app.manager.SetDetailRedactor(app.redactText)
 	return app
+}
+
+func (a *App) redactText(text string) string {
+	if isDevBuild() || text == "" {
+		return text
+	}
+	out := redactServerURL(text, defaultServerURL)
+	if a.store != nil {
+		out = redactServerURL(out, a.store.Get().ServerURL)
+	}
+	return out
+}
+
+func (a *App) redactErr(err error) error {
+	if err == nil || isDevBuild() {
+		return err
+	}
+	return errors.New(a.redactText(err.Error()))
 }
 
 func (a *App) syncTray() {
@@ -169,12 +189,15 @@ func normalizeServerURL(raw string) (string, error) {
 
 // GetAuthStatus checks whether local credentials exist and returns the active server URL.
 func (a *App) GetAuthStatus() AuthStatus {
-	st := a.store.Get()
+	serverURL := ""
+	if isDevBuild() {
+		serverURL = a.store.Get().ServerURL
+	}
 	creds, err := client.ReadCredentials()
 	if err != nil || strings.TrimSpace(creds.Token) == "" {
 		return AuthStatus{
 			Authenticated: false,
-			ServerURL:     st.ServerURL,
+			ServerURL:     serverURL,
 		}
 	}
 	prefix := "jwt"
@@ -187,7 +210,7 @@ func (a *App) GetAuthStatus() AuthStatus {
 	}
 	return AuthStatus{
 		Authenticated: true,
-		ServerURL:     st.ServerURL,
+		ServerURL:     serverURL,
 		TokenPrefix:   prefix,
 	}
 }
@@ -200,7 +223,7 @@ func (a *App) LoginWithPassword(serverURL, username, password string) error {
 	}
 	normURL, err := normalizeServerURL(targetURL)
 	if err != nil {
-		return err
+		return a.redactErr(err)
 	}
 	username = strings.TrimSpace(username)
 	if username == "" || password == "" {
@@ -208,7 +231,7 @@ func (a *App) LoginWithPassword(serverURL, username, password string) error {
 	}
 	if err := client.Login(normURL, username, password); err != nil {
 		a.logs.Append("error", "auth", fmt.Sprintf("Login failed: %v", err))
-		return err
+		return a.redactErr(err)
 	}
 	if isDevBuild() {
 		if err := a.store.Update(func(st *AppState) {
@@ -231,7 +254,7 @@ func (a *App) LoginWithToken(serverURL, token string) error {
 	}
 	normURL, err := normalizeServerURL(targetURL)
 	if err != nil {
-		return err
+		return a.redactErr(err)
 	}
 	token = strings.TrimSpace(token)
 	if !strings.HasPrefix(token, "gtk_") {
@@ -239,7 +262,7 @@ func (a *App) LoginWithToken(serverURL, token string) error {
 	}
 	if _, err := client.FetchServerInfo(normURL, token); err != nil {
 		a.logs.Append("error", "auth", fmt.Sprintf("Token validation failed: %v", err))
-		return err
+		return a.redactErr(err)
 	}
 	if err := client.SaveToken(token); err != nil {
 		return err
@@ -269,7 +292,11 @@ func (a *App) Logout() error {
 
 // GetState returns non-sensitive desktop preferences and saved presets.
 func (a *App) GetState() AppState {
-	return a.store.Get()
+	st := a.store.Get()
+	if !isDevBuild() {
+		st.ServerURL = ""
+	}
+	return st
 }
 
 // SavePreferences updates theme and tray behavior.
@@ -332,7 +359,7 @@ func (a *App) ListConfigs() ([]ConfigSummary, error) {
 	serverURL := a.store.Get().ServerURL
 	names, err := client.FetchConfigNames(serverURL, "")
 	if err != nil {
-		return nil, err
+		return nil, a.redactErr(err)
 	}
 
 	activeMap := make(map[string]SessionStatus)
@@ -387,7 +414,7 @@ func (a *App) StartTunnel(configName string) error {
 	cfg, err := client.FetchConfig(serverURL, configName, "")
 	if err != nil {
 		a.logs.Append("error", "tunnel", fmt.Sprintf("Fetch config %s failed: %v", configName, err))
-		return err
+		return a.redactErr(err)
 	}
 
 	return a.manager.Start("tunnel", configName, func(ctx context.Context, onStatus func(state, detail string)) error {
@@ -477,7 +504,7 @@ func (a *App) StartForward(id string) error {
 
 	info, err := client.FetchServerInfo(st.ServerURL, "")
 	if err != nil {
-		return err
+		return a.redactErr(err)
 	}
 
 	localAddr := fmt.Sprintf("127.0.0.1:%d", preset.LocalPort)
@@ -526,7 +553,7 @@ func (a *App) StartShare(shareName string, cidrs []string) error {
 	serverURL := a.store.Get().ServerURL
 	info, err := client.FetchServerInfo(serverURL, "")
 	if err != nil {
-		return err
+		return a.redactErr(err)
 	}
 
 	_ = a.store.Update(func(st *AppState) {
@@ -581,7 +608,7 @@ func (a *App) StartConnectProxy(shareName, listenAddr string) error {
 	serverURL := a.store.Get().ServerURL
 	info, err := client.FetchServerInfo(serverURL, "")
 	if err != nil {
-		return err
+		return a.redactErr(err)
 	}
 
 	_ = a.store.Update(func(st *AppState) {
@@ -642,7 +669,7 @@ func (a *App) StartConnectTUN(shareName string, routes []string, enableDNS bool)
 	serverURL := a.store.Get().ServerURL
 	info, err := client.FetchServerInfo(serverURL, "")
 	if err != nil {
-		return err
+		return a.redactErr(err)
 	}
 
 	_ = a.store.Update(func(st *AppState) {

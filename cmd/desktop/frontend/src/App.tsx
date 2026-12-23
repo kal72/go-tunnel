@@ -27,7 +27,7 @@ const stoppedStatus = (id: string, kind: SessionStatus['kind']): SessionStatus =
 });
 
 const defaultState: AppState = {
-  serverUrl: 'http://localhost:8080',
+  serverUrl: '',
   theme: 'light',
   minimizeToTray: false,
   lastShareName: '',
@@ -50,7 +50,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('tunnels');
   const [auth, setAuth] = useState<AuthStatus>({
     authenticated: false,
-    serverUrl: 'http://localhost:8080',
+    serverUrl: '',
     tokenPrefix: '',
   });
   const [appState, setAppState] = useState<AppState>(defaultState);
@@ -220,6 +220,7 @@ export default function App() {
               loading={configsLoading}
               error={configsError}
               serverUrl={appState.serverUrl}
+              isDev={isDev}
               onRefresh={() => void refreshConfigs()}
             />
           ) : null}

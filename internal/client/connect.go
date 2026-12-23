@@ -82,9 +82,28 @@ func (c *ConnectAgent) emitStatus(state, detail string) {
 	}
 }
 
+// FormatTUNRouteSummary formats a human-readable status summary for an active TUN VPN session.
+func FormatTUNRouteSummary(routes []string, enableDNS bool) string {
+	r := "0.0.0.0/0 (full exit)"
+	if len(routes) > 0 {
+		r = strings.Join(routes, ", ")
+	}
+	if enableDNS {
+		return fmt.Sprintf("TUN active · routes: %s · remote DNS", r)
+	}
+	return "TUN active · routes: " + r
+}
+
+func (c *ConnectAgent) connectedDetail() string {
+	if c.cfg.EnableTUN {
+		return FormatTUNRouteSummary(c.cfg.Routes, c.cfg.EnableDNS)
+	}
+	return c.cfg.ListenAddr
+}
+
 // NewConnectAgent creates a new ConnectAgent.
 func NewConnectAgent(cfg *ConnectConfig) *ConnectAgent {
-	if cfg.ListenAddr == "" {
+	if !cfg.EnableTUN && cfg.ListenAddr == "" {
 		cfg.ListenAddr = "127.0.0.1:1080"
 	}
 
@@ -180,6 +199,8 @@ func (c *ConnectAgent) runTUN(ctx context.Context) error {
 		return err
 	}
 	defer func() { _ = eng.Close() }()
+
+	c.emitStatus("connecting", "Connecting to share "+c.cfg.ShareName+"...")
 
 	go func() {
 		defer func() { _ = recover() }()
@@ -284,7 +305,7 @@ func (c *ConnectAgent) connectOnce(ctx context.Context) error {
 
 	c.setSession(sess)
 	c.getLogger().Info("[connect] connected to share", zap.String("share", c.cfg.ShareName))
-	c.emitStatus("connected", c.cfg.ListenAddr)
+	c.emitStatus("connected", c.connectedDetail())
 
 	for {
 		m, rErr := protocol.ReadJSON(ctrl)

@@ -59,12 +59,19 @@ func generateStopToken() (string, error) {
 // runTUNHelperFromArgs executes the privileged TUN helper mode if args request it.
 // Returns (true, exitCode) when handled, or (false, 0) for normal GUI startup.
 func runTUNHelperFromArgs(args []string) (handled bool, exitCode int) {
-	if len(args) < 2 || args[1] != tunHelperFlag {
+	flagIdx := -1
+	for i := 1; i < len(args); i++ {
+		if args[i] == tunHelperFlag {
+			flagIdx = i
+			break
+		}
+	}
+	if flagIdx < 0 {
 		return false, 0
 	}
 
 	var configPath string
-	for i := 2; i < len(args); i++ {
+	for i := flagIdx + 1; i < len(args); i++ {
 		if args[i] == "--config" && i+1 < len(args) {
 			configPath = args[i+1]
 			i++
@@ -182,7 +189,6 @@ func executeTUNHelper(configPath string, customRunner SessionRunner) error {
 		})
 		agent.SetLogger(logs.NewZapLogger("tun:" + cfg.ShareName))
 		agent.SetStatusHandler(onStatus)
-		onStatus("connected", formatTUNRouteSummary(cfg.Routes, cfg.EnableDNS))
 		runErr = agent.Run(ctx)
 	}
 
@@ -196,17 +202,6 @@ func executeTUNHelper(configPath string, customRunner SessionRunner) error {
 
 	status.set("stopped", "")
 	return nil
-}
-
-func formatTUNRouteSummary(routes []string, dns bool) string {
-	r := "0.0.0.0/0 (full exit)"
-	if len(routes) > 0 {
-		r = strings.Join(routes, ", ")
-	}
-	if dns {
-		return fmt.Sprintf("TUN active · routes: %s · remote DNS", r)
-	}
-	return "TUN active · routes: " + r
 }
 
 func writeReadyFile(path string, ready TUNHelperReady) error {
@@ -279,12 +274,78 @@ func buildTUNHelperHandler(stopToken string, status *helperState, logs *LogHub, 
 	return mux
 }
 
+// elevatedLaunch tracks an OS-elevated helper process launched by platform code.
+// When done is non-nil, it receives the launcher's exit error (or nil on clean exit).
+type elevatedLaunch struct {
+	done         <-chan error
+	cancel       func()
+	readyTimeout time.Duration
+}
+
+const (
+	defaultHelperReadyTimeout = 20 * time.Second
+	maxHelperLogTailBytes     = 2048
+)
+
+func readHelperLogTail(path string) string {
+	if path == "" {
+		return ""
+	}
+	data, err := os.ReadFile(path) //nolint:gosec // controlled temp path created by parent launcher
+	if err != nil {
+		return ""
+	}
+	if len(data) > maxHelperLogTailBytes {
+		data = data[len(data)-maxHelperLogTailBytes:]
+	}
+	return strings.TrimSpace(string(data))
+}
+
+func appendHelperLogDetail(msg, logPath string) string {
+	tail := readHelperLogTail(logPath)
+	if tail == "" {
+		return msg
+	}
+	if strings.Contains(msg, tail) {
+		return msg
+	}
+	return msg + ": " + tail
+}
+
+func waitForLauncherShutdown(launch *elevatedLaunch, grace time.Duration) {
+	if launch == nil {
+		return
+	}
+	if launch.done == nil {
+		if launch.cancel != nil {
+			launch.cancel()
+		}
+		return
+	}
+	timer := time.NewTimer(grace)
+	defer timer.Stop()
+	select {
+	case _, ok := <-launch.done:
+		_ = ok
+		if launch.cancel != nil {
+			launch.cancel()
+		}
+	case <-timer.C:
+		if launch.cancel != nil {
+			launch.cancel()
+		}
+	}
+}
+
 // runElevatedTUNClient launches the privileged helper, streams its status/logs into the GUI
 // until ctx is cancelled, and then sends an authenticated POST /stop for graceful route cleanup.
 func runElevatedTUNClient(ctx context.Context, cfg TUNHelperConfig, logs *LogHub, onStatus func(state, detail string)) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return fmt.Errorf("locate executable: %w", err)
+	}
+	if resolved, rErr := filepath.EvalSymlinks(exe); rErr == nil {
+		exe = resolved
 	}
 
 	stopToken, err := generateStopToken()
@@ -300,8 +361,14 @@ func runElevatedTUNClient(ctx context.Context, cfg TUNHelperConfig, logs *LogHub
 
 	configPath := filepath.Join(tmpDir, "config.json")
 	readyPath := filepath.Join(tmpDir, "ready.json")
+	logPath := filepath.Join(tmpDir, "helper.log")
 	cfg.StopToken = stopToken
 	cfg.ReadyFile = readyPath
+
+	// Pre-create helper.log with user ownership so root appends to it and the GUI can always read startup errors.
+	if err := os.WriteFile(logPath, nil, 0o600); err != nil {
+		return fmt.Errorf("create helper log: %w", err)
+	}
 
 	rawCfg, err := json.Marshal(cfg) //nolint:gosec // written to 0600 temp file and shredded immediately by helper
 	if err != nil {
@@ -314,12 +381,23 @@ func runElevatedTUNClient(ctx context.Context, cfg TUNHelperConfig, logs *LogHub
 	onStatus("connecting", "Waiting for administrator permission...")
 	logs.Append("info", "tun", "Requesting OS administrator permission for TUN interface")
 
-	if err := launchElevatedHelper(exe, configPath); err != nil {
-		return err
+	launch, err := launchElevatedHelper(exe, configPath, logPath)
+	if err != nil {
+		return errors.New(appendHelperLogDetail(err.Error(), logPath))
 	}
 
-	ready, err := waitForReadyFile(ctx, readyPath, 20*time.Second)
+	readyTimeout := defaultHelperReadyTimeout
+	var launchDone <-chan error
+	if launch != nil {
+		launchDone = launch.done
+		if launch.readyTimeout > 0 {
+			readyTimeout = launch.readyTimeout
+		}
+	}
+
+	ready, err := waitForReadyFile(ctx, readyPath, readyTimeout, launchDone, logPath)
 	if err != nil {
+		waitForLauncherShutdown(launch, 1*time.Second)
 		return err
 	}
 
@@ -363,6 +441,11 @@ func runElevatedTUNClient(ctx context.Context, cfg TUNHelperConfig, logs *LogHub
 		}
 	}
 
+	defer func() {
+		sendStop()
+		waitForLauncherShutdown(launch, 5*time.Second)
+	}()
+
 	ticker := time.NewTicker(400 * time.Millisecond)
 	defer ticker.Stop()
 
@@ -384,7 +467,7 @@ func runElevatedTUNClient(ctx context.Context, cfg TUNHelperConfig, logs *LogHub
 				if ctx.Err() != nil {
 					return nil
 				}
-				return errors.New("TUN helper exited unexpectedly")
+				return errors.New(appendHelperLogDetail("TUN helper exited unexpectedly", logPath))
 			}
 			for _, entry := range snap.Logs {
 				lastLogID = entry.ID
@@ -405,19 +488,47 @@ func runElevatedTUNClient(ctx context.Context, cfg TUNHelperConfig, logs *LogHub
 	}
 }
 
-func waitForReadyFile(ctx context.Context, path string, timeout time.Duration) (*TUNHelperReady, error) {
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
+func waitForReadyFile(ctx context.Context, path string, timeout time.Duration, launchDone <-chan error, logPath string) (*TUNHelperReady, error) {
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	ticker := time.NewTicker(150 * time.Millisecond)
+	defer ticker.Stop()
+
+	readReady := func() (*TUNHelperReady, bool) {
+		data, err := os.ReadFile(path) //nolint:gosec // controlled temp path created by parent launcher
+		if err != nil {
+			return nil, false
 		}
-		if data, err := os.ReadFile(path); err == nil {
-			var ready TUNHelperReady
-			if jErr := json.Unmarshal(data, &ready); jErr == nil && ready.Addr != "" {
-				return &ready, nil
+		var ready TUNHelperReady
+		if jErr := json.Unmarshal(data, &ready); jErr == nil && ready.Addr != "" {
+			return &ready, true
+		}
+		return nil, false
+	}
+
+	if ready, ok := readReady(); ok {
+		return ready, nil
+	}
+
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case err, ok := <-launchDone:
+			// Check ready.json once more in case it raced with launcher exit.
+			if ready, rOk := readReady(); rOk {
+				return ready, nil
+			}
+			if ok && err != nil {
+				return nil, errors.New(appendHelperLogDetail(err.Error(), logPath))
+			}
+			return nil, errors.New(appendHelperLogDetail("privileged TUN helper exited before becoming ready", logPath))
+		case <-timer.C:
+			return nil, errors.New(appendHelperLogDetail("timed out waiting for privileged TUN helper to start", logPath))
+		case <-ticker.C:
+			if ready, ok := readReady(); ok {
+				return ready, nil
 			}
 		}
-		time.Sleep(150 * time.Millisecond)
 	}
-	return nil, errors.New("timed out waiting for privileged TUN helper to start")
 }

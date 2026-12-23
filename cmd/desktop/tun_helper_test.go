@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +13,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"gotunnel/internal/client"
 )
 
 func TestLoadAndShredHelperConfig(t *testing.T) {
@@ -112,7 +115,7 @@ func TestExecuteTUNHelper_EndToEnd(t *testing.T) {
 		})
 	}()
 
-	ready, err := waitForReadyFile(context.Background(), readyPath, 3*time.Second)
+	ready, err := waitForReadyFile(context.Background(), readyPath, 3*time.Second, nil, "")
 	require.NoError(t, err)
 	assert.NotEmpty(t, ready.Addr)
 
@@ -135,6 +138,53 @@ func TestExecuteTUNHelper_EndToEnd(t *testing.T) {
 func TestFormatTUNRouteSummary(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "TUN active · routes: 0.0.0.0/0 (full exit) · remote DNS", formatTUNRouteSummary(nil, true))
-	assert.Equal(t, "TUN active · routes: 192.168.1.0/24, 10.0.0.0/8", formatTUNRouteSummary([]string{"192.168.1.0/24", "10.0.0.0/8"}, false))
+	assert.Equal(t, "TUN active · routes: 0.0.0.0/0 (full exit) · remote DNS", client.FormatTUNRouteSummary(nil, true))
+	assert.Equal(t, "TUN active · routes: 192.168.1.0/24, 10.0.0.0/8", client.FormatTUNRouteSummary([]string{"192.168.1.0/24", "10.0.0.0/8"}, false))
+}
+
+func TestWaitForReadyFile_EarlyFailureAndLogTail(t *testing.T) {
+	t.Parallel()
+
+	t.Run("returns launcher error immediately with log tail", func(t *testing.T) {
+		t.Parallel()
+		tmpDir := t.TempDir()
+		logPath := filepath.Join(tmpDir, "helper.log")
+		require.NoError(t, os.WriteFile(logPath, []byte("tun-helper error: operation not permitted\n"), 0o600))
+
+		done := make(chan error, 1)
+		done <- errors.New("administrator authorization failed: exit status 1")
+		close(done)
+
+		start := time.Now()
+		_, err := waitForReadyFile(context.Background(), filepath.Join(tmpDir, "ready.json"), 10*time.Second, done, logPath)
+		require.Error(t, err)
+		assert.Less(t, time.Since(start), 2*time.Second)
+		assert.Contains(t, err.Error(), "administrator authorization failed")
+		assert.Contains(t, err.Error(), "operation not permitted")
+	})
+
+	t.Run("returns timeout with log tail", func(t *testing.T) {
+		t.Parallel()
+		tmpDir := t.TempDir()
+		logPath := filepath.Join(tmpDir, "helper.log")
+		require.NoError(t, os.WriteFile(logPath, []byte("still starting"), 0o600))
+
+		_, err := waitForReadyFile(context.Background(), filepath.Join(tmpDir, "ready.json"), 120*time.Millisecond, nil, logPath)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "timed out waiting for privileged TUN helper to start")
+		assert.Contains(t, err.Error(), "still starting")
+	})
+}
+
+func TestRunTUNHelperFromArgs(t *testing.T) {
+	t.Parallel()
+
+	handled, code := runTUNHelperFromArgs([]string{"GoTunnel"})
+	assert.False(t, handled)
+	assert.Equal(t, 0, code)
+
+	// macOS LaunchServices may prepend -psn_* before flags.
+	handled, code = runTUNHelperFromArgs([]string{"GoTunnel", "-psn_0_12345", tunHelperFlag})
+	assert.True(t, handled)
+	assert.Equal(t, 2, code)
 }

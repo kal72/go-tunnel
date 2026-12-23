@@ -27,9 +27,10 @@ type managedSession struct {
 
 // SessionManager coordinates concurrent client sessions safely across goroutines.
 type SessionManager struct {
-	sessions map[string]*managedSession
-	onUpdate func(SessionStatus)
-	mu       sync.RWMutex
+	sessions       map[string]*managedSession
+	onUpdate       func(SessionStatus)
+	detailRedactor func(string) string
+	mu             sync.RWMutex
 }
 
 // NewSessionManager creates a new SessionManager.
@@ -44,6 +45,13 @@ func NewSessionManager(onUpdate func(SessionStatus)) *SessionManager {
 func (m *SessionManager) SetUpdateListener(fn func(SessionStatus)) {
 	m.mu.Lock()
 	m.onUpdate = fn
+	m.mu.Unlock()
+}
+
+// SetDetailRedactor registers an optional sanitizer applied to session detail strings.
+func (m *SessionManager) SetDetailRedactor(fn func(string) string) {
+	m.mu.Lock()
+	m.detailRedactor = fn
 	m.mu.Unlock()
 }
 
@@ -112,6 +120,13 @@ func (m *SessionManager) Start(kind, id string, runner SessionRunner) error {
 }
 
 func (m *SessionManager) updateStatus(key string, target *managedSession, state, detail string) {
+	m.mu.RLock()
+	redactor := m.detailRedactor
+	m.mu.RUnlock()
+	if redactor != nil && detail != "" {
+		detail = redactor(detail)
+	}
+
 	m.mu.Lock()
 	current, ok := m.sessions[key]
 	if !ok || current != target {

@@ -27,9 +27,9 @@ func wintunPath() (string, bool) {
 	return candidate, false
 }
 
-func launchElevatedHelper(exe, configPath string) error {
+func launchElevatedHelper(exe, configPath, _ string) (*elevatedLaunch, error) {
 	if _, ok := wintunPath(); !ok {
-		return fmt.Errorf("wintun.dll not found next to %s", filepath.Base(exe))
+		return nil, fmt.Errorf("wintun.dll not found next to %s", filepath.Base(exe))
 	}
 	psCmd := fmt.Sprintf(
 		"Start-Process -FilePath %s -ArgumentList %s,'--config',%s -Verb RunAs -WindowStyle Hidden",
@@ -41,11 +41,11 @@ func launchElevatedHelper(exe, configPath string) error {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		msg := strings.TrimSpace(string(out))
 		if msg != "" {
-			return fmt.Errorf("UAC elevation failed: %s", msg)
+			return nil, fmt.Errorf("UAC elevation failed: %s", msg)
 		}
-		return fmt.Errorf("UAC elevation failed: %w", err)
+		return nil, fmt.Errorf("UAC elevation failed: %w", err)
 	}
-	return nil
+	return &elevatedLaunch{readyTimeout: defaultHelperReadyTimeout}, nil
 }
 
 func checkTUNPrerequisites() (ready bool, note string) {

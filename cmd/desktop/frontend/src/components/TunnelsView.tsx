@@ -18,6 +18,7 @@ interface TunnelsViewProps {
   loading: boolean;
   error: string;
   serverUrl: string;
+  isDev: boolean;
   onRefresh: () => void;
 }
 
@@ -40,6 +41,7 @@ export function TunnelsView({
   loading,
   error,
   serverUrl,
+  isDev,
   onRefresh,
 }: TunnelsViewProps) {
   const [query, setQuery] = useState('');
@@ -97,14 +99,16 @@ export function TunnelsView({
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Sync
           </button>
-          <button
-            type="button"
-            onClick={() => api.OpenExternal(`${serverUrl}/configs`)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            Manage in Web UI
-          </button>
+          {isDev && serverUrl ? (
+            <button
+              type="button"
+              onClick={() => api.OpenExternal(`${serverUrl}/configs`)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Manage in Web UI
+            </button>
+          ) : null}
         </div>
       </div>
 

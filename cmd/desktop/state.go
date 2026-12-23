@@ -149,7 +149,12 @@ func (s *StateStore) saveLocked() error {
 		return fmt.Errorf("ensure state directory: %w", err)
 	}
 
-	data, err := json.MarshalIndent(s.state, "", "  ")
+	toSave := s.state
+	if !isDevBuild() {
+		// Never persist the private Web UI server URL to disk outside dev builds.
+		toSave.ServerURL = ""
+	}
+	data, err := json.MarshalIndent(toSave, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode gui state: %w", err)
 	}

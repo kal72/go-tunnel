@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -10,7 +11,63 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
-const maxLogEntries = 500
+const (
+	maxLogEntries = 500
+	redactedToken = "[REDACTED]"
+)
+
+func replaceCaseInsensitive(text, needle, replacement string) string {
+	if needle == "" || len(needle) > len(text) {
+		return text
+	}
+	lowerText := strings.ToLower(text)
+	lowerNeedle := strings.ToLower(needle)
+	if !strings.Contains(lowerText, lowerNeedle) {
+		return text
+	}
+
+	var b strings.Builder
+	b.Grow(len(text))
+	for i := 0; i < len(text); {
+		idx := strings.Index(lowerText[i:], lowerNeedle)
+		if idx < 0 {
+			b.WriteString(text[i:])
+			break
+		}
+		b.WriteString(text[i : i+idx])
+		b.WriteString(replacement)
+		i += idx + len(needle)
+	}
+	return b.String()
+}
+
+// redactServerURL masks the configured Web UI server URL (full URL, host:port, and hostname)
+// outside dev builds so private server addresses never leak in logs, errors, or diagnostics.
+func redactServerURL(text, serverURL string) string {
+	if isDevBuild() || text == "" {
+		return text
+	}
+	raw := strings.TrimRight(strings.TrimSpace(serverURL), "/")
+	if raw == "" {
+		return text
+	}
+
+	candidates := []string{raw}
+	if u, err := url.Parse(raw); err == nil {
+		if u.Host != "" && u.Host != raw {
+			candidates = append(candidates, u.Host)
+		}
+		if hn := u.Hostname(); hn != "" && hn != u.Host {
+			candidates = append(candidates, hn)
+		}
+	}
+
+	out := text
+	for _, cand := range candidates {
+		out = replaceCaseInsensitive(out, cand, redactedToken)
+	}
+	return out
+}
 
 // LogEntry is a structured log event emitted to the desktop live console.
 type LogEntry struct {
@@ -23,10 +80,11 @@ type LogEntry struct {
 
 // LogHub retains a bounded ring buffer of log entries and broadcasts new ones.
 type LogHub struct {
-	onEntry func(LogEntry)
-	entries []LogEntry
-	nextID  int64
-	mu      sync.RWMutex
+	onEntry  func(LogEntry)
+	redactor func(string) string
+	entries  []LogEntry
+	nextID   int64
+	mu       sync.RWMutex
 }
 
 // NewLogHub creates a LogHub with an optional listener invoked on every new entry.
@@ -44,8 +102,24 @@ func (h *LogHub) SetListener(fn func(LogEntry)) {
 	h.mu.Unlock()
 }
 
+// SetRedactor registers an optional sanitizer applied to every log message before storing or emitting.
+func (h *LogHub) SetRedactor(fn func(string) string) {
+	h.mu.Lock()
+	h.redactor = fn
+	h.mu.Unlock()
+}
+
 // Append records a log entry in the ring buffer and notifies the listener.
 func (h *LogHub) Append(level, source, message string) {
+	h.mu.RLock()
+	redactor := h.redactor
+	h.mu.RUnlock()
+
+	msg := strings.TrimSpace(message)
+	if redactor != nil {
+		msg = redactor(msg)
+	}
+
 	h.mu.Lock()
 	h.nextID++
 	entry := LogEntry{
@@ -53,7 +127,7 @@ func (h *LogHub) Append(level, source, message string) {
 		Timestamp: time.Now().Format("15:04:05"),
 		Level:     strings.ToUpper(level),
 		Source:    source,
-		Message:   strings.TrimSpace(message),
+		Message:   msg,
 	}
 	if len(h.entries) >= maxLogEntries {
 		copy(h.entries, h.entries[1:])

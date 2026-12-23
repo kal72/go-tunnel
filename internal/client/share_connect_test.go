@@ -292,3 +292,25 @@ func TestShareAgent_HandleDNSStream(t *testing.T) {
 	assert.Equal(t, uint16(4242), resp.Header.ID)
 	assert.True(t, resp.Header.Response)
 }
+
+func TestConnectAgent_ConnectedDetail(t *testing.T) {
+	t.Parallel()
+
+	t.Run("proxy mode defaults to 127.0.0.1:1080", func(t *testing.T) {
+		t.Parallel()
+		agent := NewConnectAgent(&ConnectConfig{EnableTUN: false})
+		assert.Equal(t, "127.0.0.1:1080", agent.cfg.ListenAddr)
+		assert.Equal(t, "127.0.0.1:1080", agent.connectedDetail())
+	})
+
+	t.Run("TUN mode omits proxy address and formats route summary", func(t *testing.T) {
+		t.Parallel()
+		agent := NewConnectAgent(&ConnectConfig{
+			EnableTUN: true,
+			Routes:    []string{"192.168.1.0/24"},
+			EnableDNS: true,
+		})
+		assert.Empty(t, agent.cfg.ListenAddr)
+		assert.Equal(t, "TUN active · routes: 192.168.1.0/24 · remote DNS", agent.connectedDetail())
+	})
+}

@@ -4,8 +4,8 @@ package main
 
 import "errors"
 
-func launchElevatedHelper(_, _ string) error {
-	return errors.New("TUN elevation is not supported on this platform")
+func launchElevatedHelper(_, _, _ string) (*elevatedLaunch, error) {
+	return nil, errors.New("TUN elevation is not supported on this platform")
 }
 
 func checkTUNPrerequisites() (ready bool, note string) {

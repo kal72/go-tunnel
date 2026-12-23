@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -137,15 +138,48 @@ func TestServerURL_LockedOutsideDev(t *testing.T) {
 	})
 
 	desktopVersion = "1.0.0"
-	defaultServerURL = "https://private.internal"
+	defaultServerURL = "https://private.internal:8443"
 
-	store, err := NewStateStore(filepath.Join(t.TempDir(), "gui-state.json"))
+	statePath := filepath.Join(t.TempDir(), "gui-state.json")
+	store, err := NewStateStore(statePath)
 	require.NoError(t, err)
 	app := NewApp(store)
 
+	// Server URL cannot be mutated outside dev builds.
 	err = app.UpdateServerURL("https://attacker.example.com")
 	require.Error(t, err)
 
+	// Frontend state & auth status must not expose the private Web UI server URL.
+	assert.Empty(t, app.GetState().ServerURL)
+	assert.Empty(t, app.GetAuthStatus().ServerURL)
+
+	// Persisted gui-state.json must not contain the private server URL.
+	require.NoError(t, app.SavePreferences("dark", true))
+	rawState, err := os.ReadFile(statePath)
+	require.NoError(t, err)
+	assert.NotContains(t, string(rawState), "private.internal")
+
+	// Logs, errors, and diagnostic bundles must redact the full URL, host:port, and hostname.
+	app.logs.Append("error", "auth", `Get "https://private.internal:8443/api/cli/info": dial tcp PRIVATE.INTERNAL: no such host`)
+	entries := app.logs.List()
+	require.Len(t, entries, 1)
+	assert.NotContains(t, entries[0].Message, "private.internal")
+	assert.NotContains(t, entries[0].Message, "PRIVATE.INTERNAL")
+	assert.Contains(t, entries[0].Message, "[REDACTED]")
+
+	redactedErr := app.redactErr(errors.New(`Post "https://private.internal:8443/api/login": timeout`))
+	require.Error(t, redactedErr)
+	assert.NotContains(t, redactedErr.Error(), "private.internal")
+	assert.Contains(t, redactedErr.Error(), "[REDACTED]")
+
 	bundle := app.buildDiagnostics()
 	assert.Empty(t, bundle.ServerURL)
+	rawBundle, err := json.Marshal(bundle)
+	require.NoError(t, err)
+	assert.NotContains(t, string(rawBundle), "private.internal")
+
+	// In dev builds, the server URL remains visible and unredacted for local debugging.
+	desktopVersion = "dev"
+	assert.Equal(t, "https://private.internal:8443", app.GetState().ServerURL)
+	assert.Equal(t, "https://private.internal:8443", redactServerURL("https://private.internal:8443", defaultServerURL))
 }
