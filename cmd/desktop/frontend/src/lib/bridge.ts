@@ -24,6 +24,7 @@ interface WailsAppBindings {
   GetVersion(): Promise<string>;
   QuitApp(): Promise<void>;
   OpenExternal(targetURL: string): Promise<void>;
+  OpenWebUIDashboard(): Promise<void>;
   ListConfigs(): Promise<ConfigSummary[]>;
   StartTunnel(configName: string): Promise<void>;
   StopTunnel(configName: string): Promise<void>;
@@ -91,6 +92,7 @@ export const api: WailsAppBindings = {
   GetVersion: () => getApp().GetVersion(),
   QuitApp: () => getApp().QuitApp(),
   OpenExternal: (targetURL) => getApp().OpenExternal(targetURL),
+  OpenWebUIDashboard: () => getApp().OpenWebUIDashboard(),
   ListConfigs: () => getApp().ListConfigs(),
   StartTunnel: (configName) => getApp().StartTunnel(configName),
   StopTunnel: (configName) => getApp().StopTunnel(configName),

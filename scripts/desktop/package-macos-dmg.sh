@@ -30,6 +30,16 @@ trap cleanup EXIT
 cp -R "$APP_PATH" "$STAGING_DIR/GoTunnel.app"
 ln -s /Applications "$STAGING_DIR/Applications"
 
+# Set macOS app category (Developer Tools) so GoTunnel appears under the proper category
+# in macOS Apps/Launchpad/Spotlight. Must run BEFORE codesign so the bundle seal stays valid.
+INFO_PLIST="$STAGING_DIR/GoTunnel.app/Contents/Info.plist"
+if [[ -f "$INFO_PLIST" && -x /usr/libexec/PlistBuddy ]]; then
+  /usr/libexec/PlistBuddy -c "Set :LSApplicationCategoryType public.app-category.developer-tools" "$INFO_PLIST" 2>/dev/null \
+    || /usr/libexec/PlistBuddy -c "Add :LSApplicationCategoryType string public.app-category.developer-tools" "$INFO_PLIST"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName GoTunnel" "$INFO_PLIST" 2>/dev/null \
+    || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string GoTunnel" "$INFO_PLIST"
+fi
+
 # Ad-hoc sign when not already signed with a Developer ID certificate so Apple Silicon
 # validates bundle integrity (avoids "app is damaged" errors).
 if command -v codesign >/dev/null 2>&1; then

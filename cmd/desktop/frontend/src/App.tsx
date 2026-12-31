@@ -53,6 +53,7 @@ export default function App() {
     serverUrl: '',
     tokenPrefix: '',
   });
+  const [authNotice, setAuthNotice] = useState('');
   const [appState, setAppState] = useState<AppState>(defaultState);
   const [version, setVersion] = useState('dev');
   const [configs, setConfigs] = useState<ConfigSummary[]>([]);
@@ -149,10 +150,28 @@ export default function App() {
       if (tab) setActiveTab(tab);
     });
 
+    const offUnauthorized = onEvent<string>('auth:unauthorized', (reason) => {
+      setConfigs([]);
+      setConfigsError('');
+      setTunnelStatuses({});
+      setForwardStatuses({});
+      setShareStatus(stoppedStatus('default-share', 'share'));
+      setConnectStatus(stoppedStatus('default-connect', 'connect'));
+      setAuth((prev) => ({
+        ...prev,
+        authenticated: false,
+        tokenPrefix: '',
+      }));
+      setAuthNotice(
+        reason || 'Your session has expired or is unauthorized. Please sign in again.'
+      );
+    });
+
     return () => {
       offLog();
       offSession();
       offNav();
+      offUnauthorized();
     };
   }, []);
 
@@ -190,7 +209,11 @@ export default function App() {
       <LoginView
         defaultServerUrl={appState.serverUrl}
         isDev={isDev}
-        onSuccess={() => void hydrate()}
+        notice={authNotice}
+        onSuccess={() => {
+          setAuthNotice('');
+          void hydrate();
+        }}
       />
     );
   }
@@ -219,8 +242,6 @@ export default function App() {
               statuses={tunnelStatuses}
               loading={configsLoading}
               error={configsError}
-              serverUrl={appState.serverUrl}
-              isDev={isDev}
               onRefresh={() => void refreshConfigs()}
             />
           ) : null}

@@ -75,9 +75,45 @@ func NewApp(store *StateStore) *App {
 	app.manager = NewSessionManager(func(status SessionStatus) {
 		app.emitEvent("session:update", status)
 		app.syncTray()
+		if status.State == "error" && isUnauthorizedText(status.Detail) {
+			go func() {
+				defer func() { _ = recover() }()
+				app.handleUnauthorized("Your session has expired or is unauthorized. Please sign in again.")
+			}()
+		}
 	})
 	app.manager.SetDetailRedactor(app.redactText)
 	return app
+}
+
+func isUnauthorizedText(msg string) bool {
+	lower := strings.ToLower(msg)
+	return strings.Contains(lower, "unauthorized: invalid or expired token") ||
+		strings.Contains(lower, "invalid auth token")
+}
+
+func isUnauthorizedError(err error) bool {
+	if err == nil {
+		return false
+	}
+	return errors.Is(err, client.ErrUnauthorized) || isUnauthorizedText(err.Error())
+}
+
+func (a *App) handleUnauthorized(reason string) {
+	a.manager.StopAll()
+	_ = client.Logout()
+	a.logs.Append("warn", "auth", "Session unauthorized or expired; sign in again required")
+	a.emitEvent("auth:unauthorized", reason)
+}
+
+func (a *App) handleAPIError(err error) error {
+	if err == nil {
+		return nil
+	}
+	if isUnauthorizedError(err) {
+		a.handleUnauthorized("Your session has expired or is unauthorized. Please sign in again.")
+	}
+	return a.redactErr(err)
 }
 
 func (a *App) redactText(text string) string {
@@ -352,6 +388,16 @@ func (a *App) OpenExternal(targetURL string) {
 	}
 }
 
+// OpenWebUIDashboard opens the configured Web UI configs page in the default OS browser
+// without exposing the private server URL to the frontend state.
+func (a *App) OpenWebUIDashboard() {
+	serverURL := strings.TrimRight(strings.TrimSpace(a.store.Get().ServerURL), "/")
+	if serverURL == "" {
+		return
+	}
+	a.OpenExternal(serverURL + "/configs")
+}
+
 // ---------- Public Tunnels ----------
 
 // ListConfigs fetches remote tunnel configurations and enriches them with live status.
@@ -359,7 +405,7 @@ func (a *App) ListConfigs() ([]ConfigSummary, error) {
 	serverURL := a.store.Get().ServerURL
 	names, err := client.FetchConfigNames(serverURL, "")
 	if err != nil {
-		return nil, a.redactErr(err)
+		return nil, a.handleAPIError(err)
 	}
 
 	activeMap := make(map[string]SessionStatus)
@@ -380,7 +426,12 @@ func (a *App) ListConfigs() ([]ConfigSummary, error) {
 		if st, ok := activeMap[name]; ok {
 			summary.Status = st
 		}
-		if cfg, err := client.FetchConfig(serverURL, name, ""); err == nil {
+		cfg, cfgErr := client.FetchConfig(serverURL, name, "")
+		if cfgErr != nil {
+			if isUnauthorizedError(cfgErr) {
+				return nil, a.handleAPIError(cfgErr)
+			}
+		} else {
 			summary.Tunnels = toRouteDetails(cfg)
 		}
 		summaries = append(summaries, summary)
@@ -414,7 +465,7 @@ func (a *App) StartTunnel(configName string) error {
 	cfg, err := client.FetchConfig(serverURL, configName, "")
 	if err != nil {
 		a.logs.Append("error", "tunnel", fmt.Sprintf("Fetch config %s failed: %v", configName, err))
-		return a.redactErr(err)
+		return a.handleAPIError(err)
 	}
 
 	return a.manager.Start("tunnel", configName, func(ctx context.Context, onStatus func(state, detail string)) error {
@@ -504,7 +555,7 @@ func (a *App) StartForward(id string) error {
 
 	info, err := client.FetchServerInfo(st.ServerURL, "")
 	if err != nil {
-		return a.redactErr(err)
+		return a.handleAPIError(err)
 	}
 
 	localAddr := fmt.Sprintf("127.0.0.1:%d", preset.LocalPort)
@@ -553,7 +604,7 @@ func (a *App) StartShare(shareName string, cidrs []string) error {
 	serverURL := a.store.Get().ServerURL
 	info, err := client.FetchServerInfo(serverURL, "")
 	if err != nil {
-		return a.redactErr(err)
+		return a.handleAPIError(err)
 	}
 
 	_ = a.store.Update(func(st *AppState) {
@@ -608,7 +659,7 @@ func (a *App) StartConnectProxy(shareName, listenAddr string) error {
 	serverURL := a.store.Get().ServerURL
 	info, err := client.FetchServerInfo(serverURL, "")
 	if err != nil {
-		return a.redactErr(err)
+		return a.handleAPIError(err)
 	}
 
 	_ = a.store.Update(func(st *AppState) {
@@ -669,7 +720,7 @@ func (a *App) StartConnectTUN(shareName string, routes []string, enableDNS bool)
 	serverURL := a.store.Get().ServerURL
 	info, err := client.FetchServerInfo(serverURL, "")
 	if err != nil {
-		return a.redactErr(err)
+		return a.handleAPIError(err)
 	}
 
 	_ = a.store.Update(func(st *AppState) {

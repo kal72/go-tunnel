@@ -92,6 +92,12 @@ build-desktop:
 	@echo "Building GoTunnel Desktop app ($(VERSION))..."
 	@mkdir -p build && cp cmd/desktop/assets/appicon.png build/appicon.png
 	cd cmd/desktop && wails build -ldflags "-X main.desktopVersion=$(VERSION) -X main.defaultServerURL=$(SERVER_URL)"
+	@if [ -f build/bin/gotunnel-desktop.app/Contents/Info.plist ] && [ -x /usr/libexec/PlistBuddy ]; then \
+		/usr/libexec/PlistBuddy -c "Set :LSApplicationCategoryType public.app-category.developer-tools" build/bin/gotunnel-desktop.app/Contents/Info.plist 2>/dev/null \
+			|| /usr/libexec/PlistBuddy -c "Add :LSApplicationCategoryType string public.app-category.developer-tools" build/bin/gotunnel-desktop.app/Contents/Info.plist; \
+		/usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName GoTunnel" build/bin/gotunnel-desktop.app/Contents/Info.plist 2>/dev/null \
+			|| /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string GoTunnel" build/bin/gotunnel-desktop.app/Contents/Info.plist; \
+	fi
 
 build-desktop-installers:
 	@echo "Building GoTunnel Desktop GUI installers ($(VERSION)) to ./downloads..."

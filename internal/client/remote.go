@@ -10,6 +10,9 @@ import (
 	clientconfig "gotunnel/internal/client/config"
 )
 
+// ErrUnauthorized indicates that the stored or provided credential was rejected (HTTP 401).
+var ErrUnauthorized = errors.New("unauthorized: invalid or expired token")
+
 type ListConfigsResponse []struct {
 	Name string `json:"name"`
 }
@@ -39,7 +42,7 @@ func FetchConfigNames(serverURL, token string) ([]string, error) {
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusUnauthorized {
-		return nil, errors.New("unauthorized: invalid or expired token")
+		return nil, ErrUnauthorized
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("server returned status %d", resp.StatusCode)
@@ -97,6 +100,9 @@ func FetchConfig(serverURL, configName, token string) (*clientconfig.TunnelClien
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	if resp.StatusCode == http.StatusUnauthorized {
+		return nil, ErrUnauthorized
+	}
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("configuration '%s' not found", configName)
 	}
@@ -148,7 +154,7 @@ func FetchServerInfo(serverURL, directToken string) (*ServerInfo, error) {
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusUnauthorized {
-		return nil, errors.New("unauthorized: invalid or expired token")
+		return nil, ErrUnauthorized
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("server returned status %d", resp.StatusCode)

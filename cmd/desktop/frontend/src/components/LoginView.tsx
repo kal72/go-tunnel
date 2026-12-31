@@ -6,10 +6,11 @@ import { api } from '../lib/bridge';
 interface LoginViewProps {
   defaultServerUrl: string;
   isDev: boolean;
+  notice?: string;
   onSuccess: () => void;
 }
 
-export function LoginView({ defaultServerUrl, isDev, onSuccess }: LoginViewProps) {
+export function LoginView({ defaultServerUrl, isDev, notice, onSuccess }: LoginViewProps) {
   const [mode, setMode] = useState<'password' | 'token'>('password');
   const [serverUrl, setServerUrl] = useState(
     defaultServerUrl || 'http://localhost:8080'
@@ -154,6 +155,12 @@ export function LoginView({ defaultServerUrl, isDev, onSuccess }: LoginViewProps
               />
             </div>
           )}
+
+          {notice && !error ? (
+            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-xs text-amber-800 dark:text-amber-300">
+              {notice}
+            </div>
+          ) : null}
 
           {error ? (
             <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-xs text-rose-700 dark:text-rose-300">

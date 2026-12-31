@@ -14,6 +14,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"gotunnel/internal/client"
 )
 
 func TestCheckServerVersion(t *testing.T) {
@@ -182,4 +184,34 @@ func TestServerURL_LockedOutsideDev(t *testing.T) {
 	desktopVersion = "dev"
 	assert.Equal(t, "https://private.internal:8443", app.GetState().ServerURL)
 	assert.Equal(t, "https://private.internal:8443", redactServerURL("https://private.internal:8443", defaultServerURL))
+}
+
+func TestUnauthorizedHandling(t *testing.T) {
+	// Isolate HOME so client.Logout() inside handleUnauthorized never touches real user credentials.
+	t.Setenv("HOME", t.TempDir())
+
+	assert.True(t, isUnauthorizedError(client.ErrUnauthorized))
+	assert.True(t, isUnauthorizedText("unauthorized: invalid or expired token"))
+	assert.True(t, isUnauthorizedText("register failed: invalid auth token: expired"))
+	assert.False(t, isUnauthorizedText("share not found or unauthorized: office-lan"))
+	assert.False(t, isUnauthorizedError(errors.New("connection refused")))
+
+	store, err := NewStateStore(filepath.Join(t.TempDir(), "gui-state.json"))
+	require.NoError(t, err)
+	app := NewApp(store)
+
+	started := make(chan struct{})
+	stopped := make(chan struct{})
+	require.NoError(t, app.manager.Start("tunnel", "demo", func(ctx context.Context, _ func(state, detail string)) error {
+		close(started)
+		<-ctx.Done()
+		close(stopped)
+		return nil
+	}))
+	<-started
+
+	got := app.handleAPIError(client.ErrUnauthorized)
+	require.Error(t, got)
+	<-stopped
+	assert.Equal(t, 0, app.manager.ActiveCount())
 }
